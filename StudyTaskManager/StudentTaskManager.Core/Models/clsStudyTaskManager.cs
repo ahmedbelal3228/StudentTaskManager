@@ -29,19 +29,19 @@ public class clsStudyTaskManager
         // Reject an index outside the list.
         // Return the selected task's MarkTaskComplete() result.
 
-        if (index <= 0 || index > _tasks.Count)
+        if (index < 0 || index >= _tasks.Count)
             throw new ArgumentOutOfRangeException(nameof(index));
 
     return _tasks[index].MarkTaskComplete();
 
     }
-
-    public void DeleteTask(int index)
+    
+    public void DeleteTaskByIndex(int index)
     {
         // Reject an index outside the list.
         // Remove the selected entry with RemoveAt(index).
 
-        if (index <= 0 || index > _tasks.Count)
+        if (index < 0 || index >= _tasks.Count)
             throw new ArgumentOutOfRangeException(nameof(index));
 
         _tasks.RemoveAt(index);

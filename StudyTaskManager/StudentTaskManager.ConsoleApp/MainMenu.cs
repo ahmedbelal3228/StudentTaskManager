@@ -1,4 +1,6 @@
 using System.Data;
+using System.Threading.Tasks.Dataflow;
+using System.Xml.Serialization;
 
 namespace StudyTaskManager;
 using StudentTaskManager.Core.Models;
@@ -9,6 +11,8 @@ public class MainMenu
 
     static void _ViewTasks(List<clsStudyTask> tasks)
     {
+
+        
         Console.WriteLine();
         Console.WriteLine("STUDY TASKS");
 
@@ -62,9 +66,12 @@ public class MainMenu
         ViewTasks = 1,
         AddTasks,
         DeleteTasks,
+        CompleteTask ,
+        RenameTask ,
         Exit
     }
 
+    
     private static string _readStringInput(string message = "Enter your input:")
     {
         while (true)
@@ -87,10 +94,35 @@ public class MainMenu
 
     }
 
+    private static int _readTaskNum(string message = "Enter num: ")
+    {
+        while (true){
+            Console.WriteLine(message);
+            string? input = Console.ReadLine();
+
+            if (input == null)
+            {
+                throw new InvalidOperationException("Console input is unavailable");
+            }
+
+
+            if (int.TryParse(input, out int taskNum))
+            {
+                return taskNum;
+            }
+
+            Console.WriteLine("Please enter a valid integer");
+        }
+
+
+
+    }
+    
     private static void _showMenuOption()
     {
         const int width = 38;
         string border = "+" + new string('-', width + 2) + "+";
+        int lastOption = (int)enMenuOptions.Exit; 
 
         Console.WriteLine();
         Console.WriteLine(border);
@@ -99,11 +131,15 @@ public class MainMenu
         Console.WriteLine($"| {"1. View tasks".PadRight(width)} |");
         Console.WriteLine($"| {"2. Add task".PadRight(width)} |");
         Console.WriteLine($"| {"3. Delete task".PadRight(width)} |");
-        Console.WriteLine($"| {"4. Exit".PadRight(width)} |");
+        Console.WriteLine($"| {"4. Complete task".PadRight(width)} |");
+        Console.WriteLine($"| {"5. Rename task".PadRight(width)} |");
+        Console.WriteLine($"| {$"{lastOption}. Exit".PadRight(width)} |");
         Console.WriteLine(border);
         Console.WriteLine();
     }
 
+    
+    
     private static int _readMenuOption()
     {
         while (true)
@@ -117,22 +153,26 @@ public class MainMenu
                 return (int)enMenuOptions.Exit;
             }
 
-            if (int.TryParse(input, out int option) && option >= 1 && option <= 4)
+            int firstOption = (int)enMenuOptions.ViewTasks;
+            int lastOption = (int)enMenuOptions.Exit; 
+            if (int.TryParse(input, out int option) && option >= firstOption && option <= lastOption)
             {
                 return option;
             }
 
-            Console.WriteLine("Invalid option. Enter a number from 1 to 4.");
+            Console.WriteLine($"Invalid option. Enter a number from 1 to {lastOption}.");
             Console.WriteLine();
         }
     }
 
     private static void _handleMenuOption(enMenuOptions enOption, clsStudyTaskManager tm)
     {
+        List<clsStudyTask> tasks = tm.GetTasks(); 
         switch (enOption)
         {
             case enMenuOptions.ViewTasks:
-                _ViewTasks(tm.GetTasks());
+                Console.Clear();
+                _ViewTasks(tasks);
                 break;
 
             case enMenuOptions.AddTasks:
@@ -144,13 +184,76 @@ public class MainMenu
                 break;
 
             case enMenuOptions.DeleteTasks:
-                Console.WriteLine();
-                Console.WriteLine("DELETE TASK");
-                Console.WriteLine("Deleting tasks from the menu is not available yet.");
-                Console.WriteLine();
+                Console.Clear();
+                _ViewTasks(tm.GetTasks());
+                if (tasks.Count() == 0)
+                {
+                    Console.WriteLine("The tasks list is empty!");
+                    break;
+                } 
+                int taskNum = _readTaskNum();
+                if (taskNum >= 1 &&  taskNum <= tasks.Count())
+                {
+                    tm.DeleteTaskByIndex(taskNum - 1);
+                    Console.WriteLine("Deletion done successfully."); 
+                }                    
+                else
+                {
+                    Console.WriteLine("Please choose a task from the current list");
+                }
+                break;
+            
+            case enMenuOptions.CompleteTask : 
+                Console.Clear();
+                _ViewTasks(tasks);
+                if (tasks.Count() == 0 )
+                {
+                    Console.WriteLine("Tasks list is empty!.");
+                    break;
+                }
+                int index = _readTaskNum("Choose tasks to mark complete") - 1;
+
+                if (index >= 0 && index < tasks.Count())
+                {
+                    bool wasChanged = tm.CompleteTask(index); 
+                    if (wasChanged)
+                            Console.WriteLine("Task marked completed successfully.");
+                    else 
+                        Console.WriteLine("Task was already completed.");
+                }
+                else
+                {   Console.WriteLine("Please choose a task from the current list");
+                    
+                }
                 break;
 
+            
+
+            case enMenuOptions.RenameTask :
+                _ViewTasks(tasks);
+                int renameIndex = _readTaskNum("Choose the task to rename: ") - 1;
+                if (renameIndex >= 0 && renameIndex < tasks.Count() )
+                {
+                    string newName = _readStringInput("Enter new name");
+                    tasks[renameIndex].Rename(newName);
+                    Console.WriteLine("Task renamed successfully.");
+                }
+                else
+                {
+                    // Show this only when the selected task does not exist.
+                    Console.WriteLine("Please choose a task from the current list.");
+                }
+                
+                break; 
+                
+                
+                
+        
+    
+    
+
             case enMenuOptions.Exit:
+                Console.Clear();
                 Console.WriteLine();
                 Console.WriteLine("Goodbye.");
                 Console.WriteLine();

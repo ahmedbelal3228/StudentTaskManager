@@ -8,6 +8,19 @@ using StudentTaskManager.Core.Models;
 public class MainMenu
 {
 
+    public enum enMenuOptions : short
+    {
+        ViewTasks = 1,
+        AddTasks,
+        DeleteTasks,
+        CompleteTask ,
+        RenameTask ,
+        AddSubject , 
+        AssignSubject , 
+        ViewSubjects,
+        DeleteSubject,
+        Exit
+    }
 
     static void _ViewTasks(List<clsStudyTask> tasks)
     {
@@ -24,12 +37,15 @@ public class MainMenu
         }
 
         int nameWidth = 24;
+        int subjectWidth = 12;
         int completedCount = 0;
 
         foreach (clsStudyTask task in tasks)
         {
             // Size the column from the data so longer names remain aligned.
             nameWidth = Math.Max(nameWidth, task.Name.Length);
+            string subjectName = task.Subject is null ? "No subject" : task.Subject.Name;
+            subjectWidth = Math.Max(subjectWidth, subjectName.Length);
             if (task.IsComplete)
             {
                 completedCount++;
@@ -40,20 +56,23 @@ public class MainMenu
         const int stateWidth = 9;
         string separator = "+" + new string('-', numberWidth + 2)
                                + "+" + new string('-', nameWidth + 2)
+                               + "+" + new string('-', subjectWidth + 2)
                                + "+" + new string('-', stateWidth + 2) + "+";
 
         Console.WriteLine(separator);
-        Console.WriteLine($"| {"#".PadLeft(numberWidth)} | {"Task".PadRight(nameWidth)} | {"State".PadRight(stateWidth)} |");
+        Console.WriteLine($"| {"#".PadLeft(numberWidth)} | {"Task".PadRight(nameWidth)} | {"Subject".PadRight(subjectWidth)} | {"State".PadRight(stateWidth)} |");
         Console.WriteLine(separator);
 
         for (int index = 0; index < tasks.Count; index++)
         {
             clsStudyTask task = tasks[index];
             string state = task.IsComplete ? "Completed" : "Pending";
+            // Tasks without an assigned subject still appear in the table.
+            string subjectName = task.Subject is null ? "No subject" : task.Subject.Name;
 
             // Show one-based numbers to users; list indexes remain zero-based.
             string number = (index + 1).ToString().PadLeft(numberWidth);
-            Console.WriteLine($"| {number} | {task.Name.PadRight(nameWidth)} | {state.PadRight(stateWidth)} |");
+            Console.WriteLine($"| {number} | {task.Name.PadRight(nameWidth)} | {subjectName.PadRight(subjectWidth)} | {state.PadRight(stateWidth)} |");
         }
 
         Console.WriteLine(separator);
@@ -61,17 +80,56 @@ public class MainMenu
         Console.WriteLine();
     }
 
-    public enum enMenuOptions : short
+
+
+    private static void _assignTaskToSubject( int taskNum, clsStudyTaskManager tm)
     {
-        ViewTasks = 1,
-        AddTasks,
-        DeleteTasks,
-        CompleteTask ,
-        RenameTask ,
-        Exit
+       
+        List<clsSubject> subjects = tm.GetSubjects(); 
+         _displaySubject(subjects);
+         int subjectNum = _readTaskNum("Choose a subject");
+         clsSubject selectedSubject = subjects[subjectNum - 1]; 
+        tm.AssignTaskToSubject(taskNum - 1 , selectedSubject);
+    }
+    private static void _displaySubject(List<clsSubject> subjects)
+    {
+        Console.WriteLine();
+        Console.WriteLine("SUBJECTS");
+
+        if (subjects.Count == 0)
+        {
+            Console.WriteLine("No subjects yet. Add a subject to get started.");
+            Console.WriteLine();
+            return;
+        }
+
+        int nameWidth = 24;
+        foreach (clsSubject subject in subjects)
+        {
+            // Grow the column to keep longer subject names aligned.
+            nameWidth = Math.Max(nameWidth, subject.Name.Length);
+        }
+
+        int numberWidth = Math.Max(2, subjects.Count.ToString().Length);
+        string separator = "+" + new string('-', numberWidth + 2)
+                               + "+" + new string('-', nameWidth + 2) + "+";
+
+        Console.WriteLine(separator);
+        Console.WriteLine($"| {"#".PadLeft(numberWidth)} | {"Subject".PadRight(nameWidth)} |");
+        Console.WriteLine(separator);
+
+        for (int index = 0; index < subjects.Count; index++)
+        {
+            // Display one-based numbers without changing the list indexes.
+            string number = (index + 1).ToString().PadLeft(numberWidth);
+            Console.WriteLine($"| {number} | {subjects[index].Name.PadRight(nameWidth)} |");
+        }
+
+        Console.WriteLine(separator);
+        Console.WriteLine($"Total subjects: {subjects.Count}");
+        Console.WriteLine();
     }
 
-    
     private static string _readStringInput(string message = "Enter your input:")
     {
         while (true)
@@ -104,8 +162,7 @@ public class MainMenu
             {
                 throw new InvalidOperationException("Console input is unavailable");
             }
-
-
+            
             if (int.TryParse(input, out int taskNum))
             {
                 return taskNum;
@@ -113,9 +170,15 @@ public class MainMenu
 
             Console.WriteLine("Please enter a valid integer");
         }
+    }
+    
 
-
-
+    
+    // ____________________________________________
+    private static void _addNewSubject(string name , clsStudyTaskManager tm )
+    {
+        tm.AddSubject(name); 
+        Console.WriteLine($"Subject [name] is created"); 
     }
     
     private static void _showMenuOption()
@@ -133,6 +196,10 @@ public class MainMenu
         Console.WriteLine($"| {"3. Delete task".PadRight(width)} |");
         Console.WriteLine($"| {"4. Complete task".PadRight(width)} |");
         Console.WriteLine($"| {"5. Rename task".PadRight(width)} |");
+        Console.WriteLine($"| {"6. Add new subject".PadRight(width)} |");
+        Console.WriteLine($"| {"7. Assign a task to a subject".PadRight(width)} |");
+        Console.WriteLine($"| {$"{(int)enMenuOptions.ViewSubjects}. View subjects".PadRight(width)} |");
+        Console.WriteLine($"| {$"{(int)enMenuOptions.DeleteSubject}. Delete subject".PadRight(width)} |");
         Console.WriteLine($"| {$"{lastOption}. Exit".PadRight(width)} |");
         Console.WriteLine(border);
         Console.WriteLine();
@@ -144,7 +211,7 @@ public class MainMenu
     {
         while (true)
         {
-            Console.Write("Choose an option (1-4): ");
+            Console.Write($"Choose an option (1-{(int)enMenuOptions.Exit}): ");
             string? input = Console.ReadLine();
 
             // End of input must exit instead of repeating the prompt forever.
@@ -165,16 +232,19 @@ public class MainMenu
         }
     }
 
+    
+    // ===================================================================================================
     private static void _handleMenuOption(enMenuOptions enOption, clsStudyTaskManager tm)
     {
         List<clsStudyTask> tasks = tm.GetTasks(); 
         switch (enOption)
         {
+            // ____________________________________________
             case enMenuOptions.ViewTasks:
                 Console.Clear();
                 _ViewTasks(tasks);
                 break;
-
+            // ____________________________________________
             case enMenuOptions.AddTasks:
                 Console.WriteLine();
                 string  taskName = _readStringInput("Enter task name: ");
@@ -182,57 +252,66 @@ public class MainMenu
 
                 Console.WriteLine("Task added successfully.");
                 break;
-
+            // ____________________________________________
             case enMenuOptions.DeleteTasks:
+            {
                 Console.Clear();
                 _ViewTasks(tm.GetTasks());
                 if (tasks.Count() == 0)
                 {
                     Console.WriteLine("The tasks list is empty!");
                     break;
-                } 
+                }
+
                 int taskNum = _readTaskNum();
-                if (taskNum >= 1 &&  taskNum <= tasks.Count())
+                if (taskNum >= 1 && taskNum <= tasks.Count())
                 {
                     tm.DeleteTaskByIndex(taskNum - 1);
-                    Console.WriteLine("Deletion done successfully."); 
-                }                    
+                    Console.WriteLine("Deletion done successfully.");
+                }
                 else
                 {
                     Console.WriteLine("Please choose a task from the current list");
                 }
+
                 break;
-            
-            case enMenuOptions.CompleteTask : 
+            }
+            // ____________________________________________
+            case enMenuOptions.CompleteTask :
+            {
                 Console.Clear();
                 _ViewTasks(tasks);
-                if (tasks.Count() == 0 )
+                if (tasks.Count() == 0)
                 {
                     Console.WriteLine("Tasks list is empty!.");
                     break;
                 }
+
                 int index = _readTaskNum("Choose tasks to mark complete") - 1;
 
                 if (index >= 0 && index < tasks.Count())
                 {
-                    bool wasChanged = tm.CompleteTask(index); 
+                    bool wasChanged = tm.CompleteTask(index);
                     if (wasChanged)
-                            Console.WriteLine("Task marked completed successfully.");
-                    else 
+                        Console.WriteLine("Task marked completed successfully.");
+                    else
                         Console.WriteLine("Task was already completed.");
                 }
                 else
-                {   Console.WriteLine("Please choose a task from the current list");
-                    
+                {
+                    Console.WriteLine("Please choose a task from the current list");
+
                 }
+
                 break;
-
+            }
             
-
+            // ____________________________________________
             case enMenuOptions.RenameTask :
+            {
                 _ViewTasks(tasks);
                 int renameIndex = _readTaskNum("Choose the task to rename: ") - 1;
-                if (renameIndex >= 0 && renameIndex < tasks.Count() )
+                if (renameIndex >= 0 && renameIndex < tasks.Count())
                 {
                     string newName = _readStringInput("Enter new name");
                     tasks[renameIndex].Rename(newName);
@@ -243,24 +322,67 @@ public class MainMenu
                     // Show this only when the selected task does not exist.
                     Console.WriteLine("Please choose a task from the current list.");
                 }
+
+                break;
+            }
                 
+
+            // ____________________________________________
+            case enMenuOptions.AddSubject :
+                string name = _readStringInput("Enter subject name"); 
+                _addNewSubject(name , tm);
                 break; 
-                
-                
-                
-        
-    
-    
+                    
+         // ____________________________________________
+            case enMenuOptions.AssignSubject :
+            {
+                _ViewTasks(tasks);
+                int taskNum = _readTaskNum("Choose a task");
+                _assignTaskToSubject(taskNum, tm);
+                Console.WriteLine("Done.");
+                break;
+            }
+            // ____________________________________________
+            case enMenuOptions.ViewSubjects:
+                Console.Clear();
+                _displaySubject(tm.GetSubjects());
+                break;
+
+            case enMenuOptions.DeleteSubject:
+            {
+                Console.Clear();
+                List<clsSubject> subjects = tm.GetSubjects();
+                _displaySubject(subjects);
+                if (subjects.Count == 0)
+                {
+                    break;
+                }
+
+                int subjectNum = _readTaskNum("Choose a subject to delete: ");
+                if (subjectNum < 1 || subjectNum > subjects.Count)
+                {
+                    Console.WriteLine("Please choose a subject from the current list.");
+                    break;
+                }
+
+                // The manager clears assignments and keeps the tasks themselves.
+                tm.DeleteSubject(subjectNum - 1);
+                Console.WriteLine("Subject deleted successfully. Its tasks were kept without a subject.");
+                break;
+            }
 
             case enMenuOptions.Exit:
+            {
                 Console.Clear();
                 Console.WriteLine();
                 Console.WriteLine("Goodbye.");
                 Console.WriteLine();
                 break;
-
+            }
+            
+            // ____________________________________________
             default:
-                Console.WriteLine("Invalid option. Enter a number from 1 to 4.");
+                Console.WriteLine($"Invalid option. Enter a number from 1 to {(int)enMenuOptions.Exit}.");
                 break;
         }
     }

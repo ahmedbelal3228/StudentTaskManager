@@ -20,6 +20,7 @@ public class MainMenu
         AssignSubject , 
         ViewSubjects,
         DeleteSubject,
+        SetPriority,
         Exit
     }
 
@@ -54,16 +55,18 @@ public class MainMenu
         }
 
         int numberWidth = Math.Max(2, tasks.Count.ToString().Length);
+        const int priorityWidth = 8;
         const int stateWidth = 9;
         const int dateWidth = 10;
         string separator = "+" + new string('-', numberWidth + 2)
                                + "+" + new string('-', nameWidth + 2)
                                + "+" + new string('-', subjectWidth + 2)
                                + "+" + new string('-', dateWidth + 2)
+                               + "+" + new string('-', priorityWidth + 2)
                                + "+" + new string('-', stateWidth + 2) + "+";
 
         Console.WriteLine(separator);
-        Console.WriteLine($"| {"#".PadLeft(numberWidth)} | {"Task".PadRight(nameWidth)} | {"Subject".PadRight(subjectWidth)} | {"Due date".PadRight(dateWidth)} | {"State".PadRight(stateWidth)} |");
+        Console.WriteLine($"| {"#".PadLeft(numberWidth)} | {"Task".PadRight(nameWidth)} | {"Subject".PadRight(subjectWidth)} | {"Due date".PadRight(dateWidth)} | {"Priority".PadRight(priorityWidth)} | {"State".PadRight(stateWidth)} |");
         Console.WriteLine(separator);
 
         DateOnly today = DateOnly.FromDateTime(DateTime.Today); 
@@ -97,7 +100,7 @@ public class MainMenu
 
             // Show one-based numbers to users; list indexes remain zero-based.
             string number = (index + 1).ToString().PadLeft(numberWidth);
-            Console.WriteLine($"| {number} | {task.Name.PadRight(nameWidth)} | {subjectName.PadRight(subjectWidth)} | {dueDate.PadRight(dateWidth)} | {state.PadRight(stateWidth)} |");
+            Console.WriteLine($"| {number} | {task.Name.PadRight(nameWidth)} | {subjectName.PadRight(subjectWidth)} | {dueDate.PadRight(dateWidth)} | {task.Priority.ToString().PadRight(priorityWidth)} | {state.PadRight(stateWidth)} |");
         }
 
         Console.WriteLine(separator);
@@ -106,7 +109,7 @@ public class MainMenu
     }
 
 
-
+// ____________________________________________
     private static void _assignTaskToSubject( int taskNum, clsStudyTaskManager tm)
     {
        
@@ -116,6 +119,7 @@ public class MainMenu
          clsSubject selectedSubject = subjects[subjectNum - 1]; 
         tm.AssignTaskToSubject(taskNum - 1 , selectedSubject);
     }
+    // ____________________________________________
     private static void _displaySubject(List<clsSubject> subjects)
     {
         Console.WriteLine();
@@ -155,6 +159,7 @@ public class MainMenu
         Console.WriteLine();
     }
 
+    // ____________________________________________
     private static string _readStringInput(string message = "Enter your input:")
     {
         while (true)
@@ -177,6 +182,7 @@ public class MainMenu
 
     }
 
+    // ____________________________________________
     private static int _readTaskNum(List<clsStudyTask> tasks, string message = "Enter num: ")
     {
 
@@ -215,6 +221,7 @@ public class MainMenu
     }
 
 
+// ____________________________________________
     private static int _readSubjectNum(List<clsSubject> subjects, string message = "Enter num: ")
     {
 
@@ -252,6 +259,27 @@ public class MainMenu
         }
     }
 
+// ____________________________________________
+    private static enTaskPriority _readPriority()
+    {
+        Console.WriteLine("0. None | 1. Low | 2. Medium | 3. High");
+        while (true)
+        {
+            Console.Write("Choose priority (0-3): ");
+            string? input = Console.ReadLine();
+            if (input is null)
+                throw new InvalidOperationException("Console input is unavailable.");
+
+            // Parsing an integer alone does not guarantee a defined enum value.
+            if (int.TryParse(input, out int number)
+                && Enum.IsDefined(typeof(enTaskPriority), number))
+            {
+                return (enTaskPriority)number;
+            }
+
+            Console.WriteLine("Invalid priority. Enter a number from 0 to 3.");
+        }
+    }
 
     private static DateOnly? _readDate()
     {
@@ -306,6 +334,7 @@ public class MainMenu
         Console.WriteLine($"| {$"{(int)enMenuOptions.AssignSubject}. Assign a task to a subject".PadRight(width)} |");
         Console.WriteLine($"| {$"{(int)enMenuOptions.ViewSubjects}. View subjects".PadRight(width)} |");
         Console.WriteLine($"| {$"{(int)enMenuOptions.DeleteSubject}. Delete subject".PadRight(width)} |");
+        Console.WriteLine($"| {$"{(int)enMenuOptions.SetPriority}. Set task priority".PadRight(width)} |");
         Console.WriteLine($"| {$"{lastOption}. Exit".PadRight(width)} |");
         Console.WriteLine(border);
         Console.WriteLine();
@@ -499,6 +528,22 @@ public class MainMenu
                 // The manager clears assignments and keeps the tasks themselves.
                 tm.DeleteSubject(subjectNum - 1);
                 Console.WriteLine("Subject deleted successfully. Its tasks were kept without a subject.");
+                break;
+            }
+
+            // ____________________________________________
+            case enMenuOptions.SetPriority:
+            {
+                Console.Clear();
+                _ViewTasks(tasks);
+                if (tasks.Count == 0)
+                    break;
+
+                int taskNum = _readTaskNum(tasks, "Choose a task to set its priority: ");
+                enTaskPriority priority = _readPriority();
+                // The manager selects the task; Core validates and stores the choice.
+                tm.SetTaskPriority(taskNum - 1, priority);
+                Console.WriteLine($"Task priority updated to {priority}.");
                 break;
             }
 

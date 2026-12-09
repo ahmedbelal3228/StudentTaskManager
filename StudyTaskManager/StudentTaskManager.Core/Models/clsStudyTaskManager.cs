@@ -10,7 +10,7 @@ public class clsStudyTaskManager
     private readonly List<clsSubject> _subjects = new(); 
 
 // ____________________________________________
-    public clsStudyTask AddTask(string name , clsSubject? subject=null , DateOnly ? dueDate = null)
+    public clsStudyTask AddTask(string name , clsSubject? subject=null , DateOnly ? dueDate = null , enTaskPriority priority = enTaskPriority.None)
     {
   
         if (subject != null && !_subjects.Contains(subject))
@@ -20,7 +20,7 @@ public class clsStudyTaskManager
         // 1. Create a StudyTask; its constructor validates the name.
         // 2. Add that object to _tasks.
         // 3. Return the same object.
-        clsStudyTask task = new clsStudyTask(name , subject , dueDate);
+        clsStudyTask task = new clsStudyTask(name , subject , dueDate , priority);
 
         _tasks.Add(task);
         
@@ -124,5 +124,18 @@ public class clsStudyTaskManager
             }
         clsStudyTask task = _tasks[taskIndex]; 
         task.SetDueDate(dueDate);
+    }
+
+    // ____________________________________________
+    public void SetTaskPriority(int taskIndex, enTaskPriority priority)
+    {
+        // Validate the selection before accessing the task.
+        if (taskIndex < 0 || taskIndex >= _tasks.Count)
+        {
+            throw new ArgumentOutOfRangeException(nameof(taskIndex));
+        }
+
+        // The task validates and stores the priority.
+        _tasks[taskIndex].SetPriority(priority);
     }
 }

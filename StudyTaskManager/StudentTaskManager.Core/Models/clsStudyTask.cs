@@ -9,6 +9,8 @@ public class clsStudyTask
     public clsSubject ? Subject { get; private set;  }
     public DateOnly ? DueDate { get; private set;  }
 
+    public enTaskPriority Priority { get; private set; } = enTaskPriority.None; 
+
     public void SetDueDate(DateOnly? date)
     {
         DueDate = date; 
@@ -17,6 +19,15 @@ public class clsStudyTask
     public void ClearDate()
     {
         this.SetDueDate(null);
+    }
+
+
+    public void SetPriority(enTaskPriority priority)
+    {
+        if (!Enum.IsDefined(typeof(enTaskPriority), priority))
+            throw new ArgumentOutOfRangeException(nameof(priority)); 
+    
+        Priority = priority; 
     }
 
 
@@ -29,7 +40,7 @@ public class clsStudyTask
     }
 
     // ____________________________________________
-    public clsStudyTask(string name, clsSubject? subject = null , DateOnly? dueDate = null )
+    public clsStudyTask(string name, clsSubject? subject = null , DateOnly? dueDate = null , enTaskPriority priority = enTaskPriority.None )
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -43,6 +54,8 @@ public class clsStudyTask
         Subject = subject;
 
         DueDate = dueDate; 
+        // Reuse validation instead of accepting an unchecked priority.
+        SetPriority(priority); 
     }
     
     

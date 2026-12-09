@@ -24,6 +24,12 @@ public class MainMenu
         SetDescription,
         ViewTaskDetails,
         ReopenTask,
+        AddSubTask,
+        ViewSubTasks,
+        RenameSubTask,
+        CompleteSubTask,
+        ReopenSubTask,
+        DeleteSubTask,
         Exit
     }
 
@@ -137,6 +143,113 @@ public class MainMenu
         Console.WriteLine(string.IsNullOrWhiteSpace(task.Description)
             ? "No description." : task.Description);
         Console.WriteLine();
+        _displaySubTasks(task.GetSubTasks());
+    }
+
+    private static void _displaySubTasks(List<clsSubTask> subTasks)
+    {
+        Console.WriteLine("SUBTASKS");
+        if (subTasks.Count == 0)
+        {
+            Console.WriteLine("No subtasks yet.");
+            Console.WriteLine();
+            return;
+        }
+
+        int nameWidth = 24;
+        int completed = 0;
+        foreach (clsSubTask subTask in subTasks)
+        {
+            nameWidth = Math.Max(nameWidth, subTask.Name.Length);
+            if (subTask.IsComplete)
+                completed++;
+        }
+        int numberWidth = Math.Max(2, subTasks.Count.ToString().Length);
+        const int stateWidth = 9;
+        string border = "+" + new string('-', numberWidth + 2)
+            + "+" + new string('-', nameWidth + 2)
+            + "+" + new string('-', stateWidth + 2) + "+";
+        Console.WriteLine(border);
+        Console.WriteLine($"| {"#".PadLeft(numberWidth)} | {"Subtask".PadRight(nameWidth)} | {"State".PadRight(stateWidth)} |");
+        Console.WriteLine(border);
+        for (int index = 0; index < subTasks.Count; index++)
+        {
+            string state = subTasks[index].IsComplete ? "Completed" : "Pending";
+            Console.WriteLine($"| {(index + 1).ToString().PadLeft(numberWidth)} | {subTasks[index].Name.PadRight(nameWidth)} | {state.PadRight(stateWidth)} |");
+        }
+        Console.WriteLine(border);
+        Console.WriteLine($"Subtasks completed: {completed}/{subTasks.Count}");
+        Console.WriteLine();
+    }
+
+    private static int _readSubTaskNum(List<clsSubTask> subTasks)
+    {
+        if (subTasks.Count == 0)
+            throw new InvalidOperationException("There are no subtasks to select.");
+        while (true)
+        {
+            Console.Write("Choose a subtask: ");
+            string? input = Console.ReadLine();
+            if (input is null)
+                throw new InvalidOperationException("Console input is unavailable.");
+            if (int.TryParse(input, out int number) && number >= 1 && number <= subTasks.Count)
+                return number;
+            Console.WriteLine("Please enter a subtask number from the current list.");
+        }
+    }
+// ____________________________________________
+    private static void _handleSubTaskOption(enMenuOptions option, clsStudyTaskManager tm)
+    {
+        List<clsStudyTask> tasks = tm.GetTasks();
+        _ViewTasks(tasks);
+        if (tasks.Count == 0)
+            return;
+
+        int taskIndex = _readTaskNum(tasks, "Choose the parent task: ") - 1;
+        // The parent owns its subtask collection; subtask methods protect their state.
+        clsStudyTask parent = tasks[taskIndex];
+        Console.WriteLine($"Parent task: {parent.Name}");
+        List<clsSubTask> subTasks = parent.GetSubTasks();
+        _displaySubTasks(subTasks);
+
+        if (option == enMenuOptions.AddSubTask)
+        {
+            string name = _readStringInput("Enter subtask name: ");
+            parent.AddSubTask(name);
+            Console.WriteLine("Subtask added successfully.");
+        }
+        else if (option != enMenuOptions.ViewSubTasks)
+        {
+            if (subTasks.Count == 0)
+                return;
+            int subTaskIndex = _readSubTaskNum(subTasks) - 1;
+            clsSubTask subTask = subTasks[subTaskIndex];
+            switch (option)
+            {
+                case enMenuOptions.RenameSubTask:
+                    subTask.Rename(_readStringInput("Enter new subtask name: "));
+                    Console.WriteLine("Subtask renamed successfully.");
+                    break;
+                case enMenuOptions.CompleteSubTask:
+                    Console.WriteLine(subTask.MarkComplete()
+                        ? "Subtask completed." : "Subtask was already completed.");
+                    break;
+                case enMenuOptions.ReopenSubTask:
+                    Console.WriteLine(subTask.Reopen()
+                        ? "Subtask reopened." : "Subtask is already incomplete.");
+                    break;
+                case enMenuOptions.DeleteSubTask:
+                    parent.DeleteSubTask(subTaskIndex);
+                    Console.WriteLine("Subtask deleted successfully.");
+                    break;
+            }
+        }
+        else
+        {
+            return;
+        }
+
+        _displaySubTasks(parent.GetSubTasks());
     }
 
     private static void _assignTaskToSubject( int taskNum, clsStudyTaskManager tm)
@@ -369,6 +482,12 @@ public class MainMenu
         Console.WriteLine($"| {$"{(int)enMenuOptions.SetDescription}. Edit task description".PadRight(width)} |");
         Console.WriteLine($"| {$"{(int)enMenuOptions.ViewTaskDetails}. View task details".PadRight(width)} |");
         Console.WriteLine($"| {$"{(int)enMenuOptions.ReopenTask}. Reopen task".PadRight(width)} |");
+        Console.WriteLine($"| {$"{(int)enMenuOptions.AddSubTask}. Add subtask".PadRight(width)} |");
+        Console.WriteLine($"| {$"{(int)enMenuOptions.ViewSubTasks}. View subtasks".PadRight(width)} |");
+        Console.WriteLine($"| {$"{(int)enMenuOptions.RenameSubTask}. Rename subtask".PadRight(width)} |");
+        Console.WriteLine($"| {$"{(int)enMenuOptions.CompleteSubTask}. Complete subtask".PadRight(width)} |");
+        Console.WriteLine($"| {$"{(int)enMenuOptions.ReopenSubTask}. Reopen subtask".PadRight(width)} |");
+        Console.WriteLine($"| {$"{(int)enMenuOptions.DeleteSubTask}. Delete subtask".PadRight(width)} |");
         Console.WriteLine($"| {$"{lastOption}. Exit".PadRight(width)} |");
         Console.WriteLine(border);
         Console.WriteLine();
@@ -630,6 +749,16 @@ public class MainMenu
                     : "Task is already incomplete.");
                 break;
             }
+
+            case enMenuOptions.AddSubTask:
+            case enMenuOptions.ViewSubTasks:
+            case enMenuOptions.RenameSubTask:
+            case enMenuOptions.CompleteSubTask:
+            case enMenuOptions.ReopenSubTask:
+            case enMenuOptions.DeleteSubTask:
+                Console.Clear();
+                _handleSubTaskOption(enOption, tm);
+                break;
 
             case enMenuOptions.Exit:
             {

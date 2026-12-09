@@ -16,6 +16,7 @@ public class MainMenu
         CompleteTask ,
         RenameTask ,
         AddSubject , 
+        SetDueDate , 
         AssignSubject , 
         ViewSubjects,
         DeleteSubject,
@@ -54,25 +55,49 @@ public class MainMenu
 
         int numberWidth = Math.Max(2, tasks.Count.ToString().Length);
         const int stateWidth = 9;
+        const int dateWidth = 10;
         string separator = "+" + new string('-', numberWidth + 2)
                                + "+" + new string('-', nameWidth + 2)
                                + "+" + new string('-', subjectWidth + 2)
+                               + "+" + new string('-', dateWidth + 2)
                                + "+" + new string('-', stateWidth + 2) + "+";
 
         Console.WriteLine(separator);
-        Console.WriteLine($"| {"#".PadLeft(numberWidth)} | {"Task".PadRight(nameWidth)} | {"Subject".PadRight(subjectWidth)} | {"State".PadRight(stateWidth)} |");
+        Console.WriteLine($"| {"#".PadLeft(numberWidth)} | {"Task".PadRight(nameWidth)} | {"Subject".PadRight(subjectWidth)} | {"Due date".PadRight(dateWidth)} | {"State".PadRight(stateWidth)} |");
         Console.WriteLine(separator);
 
+        DateOnly today = DateOnly.FromDateTime(DateTime.Today); 
         for (int index = 0; index < tasks.Count; index++)
         {
+            string state; 
             clsStudyTask task = tasks[index];
-            string state = task.IsComplete ? "Completed" : "Pending";
+            if (task.IsComplete)
+                state = "Completed" ; 
+                    
+            else if (task.isOverdue(today))
+                state = "Overdue" ; 
+                    
+                    else 
+                state = "Pending" ; 
+                
+
+            // Use an unambiguous date format; missing deadlines stay visible.
+            string dueDate;
+
+            if (!task.DueDate.HasValue)
+                dueDate = "No date"; 
+            else if(task.DueDate.Value == today)
+                dueDate = "today";
+    
+            else
+            dueDate = task.DueDate.Value.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
             // Tasks without an assigned subject still appear in the table.
             string subjectName = task.Subject is null ? "No subject" : task.Subject.Name;
 
             // Show one-based numbers to users; list indexes remain zero-based.
             string number = (index + 1).ToString().PadLeft(numberWidth);
-            Console.WriteLine($"| {number} | {task.Name.PadRight(nameWidth)} | {subjectName.PadRight(subjectWidth)} | {state.PadRight(stateWidth)} |");
+            Console.WriteLine($"| {number} | {task.Name.PadRight(nameWidth)} | {subjectName.PadRight(subjectWidth)} | {dueDate.PadRight(dateWidth)} | {state.PadRight(stateWidth)} |");
         }
 
         Console.WriteLine(separator);
@@ -87,7 +112,7 @@ public class MainMenu
        
         List<clsSubject> subjects = tm.GetSubjects(); 
          _displaySubject(subjects);
-         int subjectNum = _readTaskNum("Choose a subject");
+         int subjectNum = _readSubjectNum(subjects, "Choose a subject");
          clsSubject selectedSubject = subjects[subjectNum - 1]; 
         tm.AssignTaskToSubject(taskNum - 1 , selectedSubject);
     }
@@ -152,9 +177,17 @@ public class MainMenu
 
     }
 
-    private static int _readTaskNum(string message = "Enter num: ")
+    private static int _readTaskNum(List<clsStudyTask> tasks, string message = "Enter num: ")
     {
-        while (true){
+
+        if (tasks.Count == 0)
+        {
+            throw new InvalidOperationException("There are no tasks to select.");
+
+        }
+
+        while (true)
+        {
             Console.WriteLine(message);
             string? input = Console.ReadLine();
 
@@ -162,18 +195,90 @@ public class MainMenu
             {
                 throw new InvalidOperationException("Console input is unavailable");
             }
-            
-            if (int.TryParse(input, out int taskNum))
+
+            if (!int.TryParse(input, out int taskNum))
             {
-                return taskNum;
+                Console.WriteLine("Please enter a valid integer.");
+                continue;
             }
 
-            Console.WriteLine("Please enter a valid integer");
+            if (taskNum < 1 || taskNum > tasks.Count)
+            {
+                Console.WriteLine("Please choose a task from the current list.");
+                continue;
+            }
+
+            return taskNum;
+
+
         }
     }
-    
 
-    
+
+    private static int _readSubjectNum(List<clsSubject> subjects, string message = "Enter num: ")
+    {
+
+        if (subjects.Count == 0)
+        {
+            throw new InvalidOperationException("There are no subjects to select.");
+
+        }
+
+        while (true)
+        {
+            Console.WriteLine(message);
+            string? input = Console.ReadLine();
+
+            if (input == null)
+            {
+                throw new InvalidOperationException("Console input is unavailable");
+            }
+
+            if (!int.TryParse(input, out int subjectNum))
+            {
+                Console.WriteLine("Please enter a valid integer.");
+                continue;
+            }
+
+            if (subjectNum < 1 || subjectNum > subjects.Count)
+            {
+                Console.WriteLine("Please choose a subject from the current list.");
+                continue;
+            }
+
+            return subjectNum;
+
+
+        }
+    }
+
+
+    private static DateOnly? _readDate()
+    {
+        while (true)
+        {
+            string input = _readStringInput(
+                "Enter due date (yyyy-MM-dd), or 'none' to remove it: ");
+
+
+            if (string.Equals(input, "none", StringComparison.OrdinalIgnoreCase))
+                return null; 
+
+            if (DateOnly.TryParseExact(
+                    input, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None, out DateOnly date))
+            {
+                return date;
+            }
+
+
+            Console.WriteLine("Invalid date. Use yyyy-MM-dd, or enter 'none'.");
+
+
+        }
+    }
+
+
     // ____________________________________________
     private static void _addNewSubject(string name , clsStudyTaskManager tm )
     {
@@ -197,7 +302,8 @@ public class MainMenu
         Console.WriteLine($"| {"4. Complete task".PadRight(width)} |");
         Console.WriteLine($"| {"5. Rename task".PadRight(width)} |");
         Console.WriteLine($"| {"6. Add new subject".PadRight(width)} |");
-        Console.WriteLine($"| {"7. Assign a task to a subject".PadRight(width)} |");
+        Console.WriteLine($"| {$"{(int)enMenuOptions.SetDueDate}. Set due date".PadRight(width)} |");
+        Console.WriteLine($"| {$"{(int)enMenuOptions.AssignSubject}. Assign a task to a subject".PadRight(width)} |");
         Console.WriteLine($"| {$"{(int)enMenuOptions.ViewSubjects}. View subjects".PadRight(width)} |");
         Console.WriteLine($"| {$"{(int)enMenuOptions.DeleteSubject}. Delete subject".PadRight(width)} |");
         Console.WriteLine($"| {$"{lastOption}. Exit".PadRight(width)} |");
@@ -263,7 +369,7 @@ public class MainMenu
                     break;
                 }
 
-                int taskNum = _readTaskNum();
+                int taskNum = _readTaskNum(tasks);
                 if (taskNum >= 1 && taskNum <= tasks.Count())
                 {
                     tm.DeleteTaskByIndex(taskNum - 1);
@@ -287,7 +393,7 @@ public class MainMenu
                     break;
                 }
 
-                int index = _readTaskNum("Choose tasks to mark complete") - 1;
+                int index = _readTaskNum(tasks, "Choose tasks to mark complete") - 1;
 
                 if (index >= 0 && index < tasks.Count())
                 {
@@ -310,7 +416,9 @@ public class MainMenu
             case enMenuOptions.RenameTask :
             {
                 _ViewTasks(tasks);
-                int renameIndex = _readTaskNum("Choose the task to rename: ") - 1;
+                if (tasks.Count == 0)
+                    break;
+                int renameIndex = _readTaskNum(tasks, "Choose the task to rename: ") - 1;
                 if (renameIndex >= 0 && renameIndex < tasks.Count())
                 {
                     string newName = _readStringInput("Enter new name");
@@ -325,6 +433,22 @@ public class MainMenu
 
                 break;
             }
+            
+            
+            // ____________________________________________
+            case enMenuOptions.SetDueDate:
+            {   _ViewTasks(tasks);
+                if (tasks.Count == 0)
+                    break;
+
+                int taskNum = _readTaskNum(tasks, "Choose a task to set its due date: "); 
+                // the date from the user 
+                DateOnly? date = _readDate();  
+                
+                tm.SetTaskDueDate(taskNum - 1, date);
+                Console.WriteLine("Due date updated successfully.");
+                break; 
+            }
                 
 
             // ____________________________________________
@@ -337,7 +461,14 @@ public class MainMenu
             case enMenuOptions.AssignSubject :
             {
                 _ViewTasks(tasks);
-                int taskNum = _readTaskNum("Choose a task");
+                if (tasks.Count == 0)
+                    break;
+                if (tm.GetSubjects().Count == 0)
+                {
+                    Console.WriteLine("No subjects yet. Add a subject first.");
+                    break;
+                }
+                int taskNum = _readTaskNum(tasks, "Choose a task");
                 _assignTaskToSubject(taskNum, tm);
                 Console.WriteLine("Done.");
                 break;
@@ -358,7 +489,7 @@ public class MainMenu
                     break;
                 }
 
-                int subjectNum = _readTaskNum("Choose a subject to delete: ");
+                int subjectNum = _readSubjectNum(subjects, "Choose a subject to delete: ");
                 if (subjectNum < 1 || subjectNum > subjects.Count)
                 {
                     Console.WriteLine("Please choose a subject from the current list.");

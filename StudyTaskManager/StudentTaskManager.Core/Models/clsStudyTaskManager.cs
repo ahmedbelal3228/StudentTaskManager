@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Globalization;
 
 namespace StudentTaskManager.Core.Models;
 
@@ -9,13 +10,20 @@ public class clsStudyTaskManager
     private readonly List<clsSubject> _subjects = new(); 
 
 // ____________________________________________
-    public clsStudyTask AddTask(string name , clsSubject? subject=null)
+    public clsStudyTask AddTask(string name , clsSubject? subject=null , DateOnly ? dueDate = null)
     {
+  
+        if (subject != null && !_subjects.Contains(subject))
+            throw new ArgumentException("Subject does not belong to this manager", nameof(subject)); 
+        
+        
         // 1. Create a StudyTask; its constructor validates the name.
         // 2. Add that object to _tasks.
         // 3. Return the same object.
-        clsStudyTask task = new clsStudyTask(name , subject);
+        clsStudyTask task = new clsStudyTask(name , subject , dueDate);
+
         _tasks.Add(task);
+        
         return task;
     }
 // ____________________________________________
@@ -104,5 +112,17 @@ public class clsStudyTaskManager
         _tasks.RemoveAt(index);
 
     }
-
+    
+    
+    // ____________________________________________
+    public void SetTaskDueDate(int taskIndex, DateOnly? dueDate)
+    {
+            // Reject invalid indexes before accessing the list.
+            if (taskIndex < 0 || taskIndex >= _tasks.Count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(taskIndex));
+            }
+        clsStudyTask task = _tasks[taskIndex]; 
+        task.SetDueDate(dueDate);
+    }
 }

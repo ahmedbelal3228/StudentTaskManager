@@ -10,7 +10,7 @@ public class clsStudyTaskManager
     private readonly List<clsSubject> _subjects = new(); 
 
 // ____________________________________________
-    public clsStudyTask AddTask(string name , clsSubject? subject=null , DateOnly ? dueDate = null , enTaskPriority priority = enTaskPriority.None)
+    public clsStudyTask AddTask(string name , clsSubject? subject=null , DateOnly ? dueDate = null , enTaskPriority priority = enTaskPriority.None , string ? description = null)
     {
   
         if (subject != null && !_subjects.Contains(subject))
@@ -20,7 +20,7 @@ public class clsStudyTaskManager
         // 1. Create a StudyTask; its constructor validates the name.
         // 2. Add that object to _tasks.
         // 3. Return the same object.
-        clsStudyTask task = new clsStudyTask(name , subject , dueDate , priority);
+        clsStudyTask task = new clsStudyTask(name , subject , dueDate , priority, description);
 
         _tasks.Add(task);
         
@@ -138,4 +138,29 @@ public class clsStudyTaskManager
         // The task validates and stores the priority.
         _tasks[taskIndex].SetPriority(priority);
     }
+    
+    
+ // ____________________________________________
+ public void SetTaskDescription(int taskIndex, string? description)
+ {
+     // Validate the task selection before accessing the list.
+     if (taskIndex < 0 || taskIndex >= _tasks.Count)
+     {
+         throw new ArgumentOutOfRangeException(nameof(taskIndex));
+     }
+
+     _tasks[taskIndex].SetDescription(description);
+ }
+
+
+ public bool ReopenTask(int taskIndex)
+
+ {
+
+     if (taskIndex < 0 || taskIndex >= _tasks.Count())
+         throw new ArgumentOutOfRangeException(nameof(taskIndex));
+
+    return _tasks[taskIndex].Reopen(); 
+
+ }
 }

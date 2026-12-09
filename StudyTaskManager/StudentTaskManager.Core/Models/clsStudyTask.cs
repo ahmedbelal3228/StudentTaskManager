@@ -9,8 +9,12 @@ public class clsStudyTask
     public clsSubject ? Subject { get; private set;  }
     public DateOnly ? DueDate { get; private set;  }
 
-    public enTaskPriority Priority { get; private set; } = enTaskPriority.None; 
+    public enTaskPriority Priority { get; private set; } = enTaskPriority.None;
 
+    public string Description { get; private set; } = string.Empty; 
+
+    
+    
     public void SetDueDate(DateOnly? date)
     {
         DueDate = date; 
@@ -22,6 +26,7 @@ public class clsStudyTask
     }
 
 
+    
     public void SetPriority(enTaskPriority priority)
     {
         if (!Enum.IsDefined(typeof(enTaskPriority), priority))
@@ -29,18 +34,9 @@ public class clsStudyTask
     
         Priority = priority; 
     }
-
-
-    public bool isOverdue(DateOnly today)
-    {
-        if (IsComplete || !DueDate.HasValue)
-            return false;
-
-        return DueDate.Value < today; 
-    }
-
+    
     // ____________________________________________
-    public clsStudyTask(string name, clsSubject? subject = null , DateOnly? dueDate = null , enTaskPriority priority = enTaskPriority.None )
+    public clsStudyTask(string name, clsSubject? subject = null , DateOnly? dueDate = null , enTaskPriority priority = enTaskPriority.None , string?  description = null )
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -56,9 +52,19 @@ public class clsStudyTask
         DueDate = dueDate; 
         // Reuse validation instead of accepting an unchecked priority.
         SetPriority(priority); 
+        // Reuse the same normalization used when editing a description.
+        SetDescription(description);
     }
-    
-    
+
+
+
+    public bool IsOverdue(DateOnly today)
+    {
+        if (IsComplete || !DueDate.HasValue)
+            return false;
+
+        return DueDate.Value < today; 
+    }
     
     // ____________________________________________
 
@@ -85,6 +91,26 @@ public class clsStudyTask
         Name = newName;
     }
 
+    // ____________________________________________
+    public void SetDescription(string? description)
+    {
+        // Normalize missing text so the property itself is never null.
+        Description = description is null ? string.Empty : description.Trim();
+    }
+    
+    
+// ____________________________________________
+    public bool Reopen()
+    {
+
+        if (! IsComplete)
+            return false; // Already incomplete; nothing changed.
+        IsComplete = false;
+        return true; 
+
+    }
+    
+    
 
 
 

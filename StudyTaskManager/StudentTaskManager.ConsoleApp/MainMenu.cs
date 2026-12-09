@@ -21,6 +21,9 @@ public class MainMenu
         ViewSubjects,
         DeleteSubject,
         SetPriority,
+        SetDescription,
+        ViewTaskDetails,
+        ReopenTask,
         Exit
     }
 
@@ -77,7 +80,7 @@ public class MainMenu
             if (task.IsComplete)
                 state = "Completed" ; 
                     
-            else if (task.isOverdue(today))
+            else if (task.IsOverdue(today))
                 state = "Overdue" ; 
                     
                     else 
@@ -110,6 +113,32 @@ public class MainMenu
 
 
 // ____________________________________________
+    private static void _displayTaskDetails(clsStudyTask task)
+    {
+        DateOnly today = DateOnly.FromDateTime(DateTime.Today);
+        string state = task.IsComplete ? "Completed"
+            : task.IsOverdue(today) ? "Overdue" : "Pending";
+        string subject = task.Subject is null ? "No subject" : task.Subject.Name;
+        string dueDate = task.DueDate.HasValue
+            ? task.DueDate.Value.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
+            : "No date";
+
+        Console.WriteLine();
+        Console.WriteLine("TASK DETAILS");
+        Console.WriteLine(new string('-', 40));
+        Console.WriteLine($"Name:     {task.Name}");
+        Console.WriteLine($"Subject:  {subject}");
+        Console.WriteLine($"Due date: {dueDate}");
+        Console.WriteLine($"Priority: {task.Priority}");
+        Console.WriteLine($"State:    {state}");
+        Console.WriteLine(new string('-', 40));
+        Console.WriteLine("Description:");
+        // Longer descriptions belong below the fields, outside the summary table.
+        Console.WriteLine(string.IsNullOrWhiteSpace(task.Description)
+            ? "No description." : task.Description);
+        Console.WriteLine();
+    }
+
     private static void _assignTaskToSubject( int taskNum, clsStudyTaskManager tm)
     {
        
@@ -281,6 +310,7 @@ public class MainMenu
         }
     }
 
+    // ____________________________________________
     private static DateOnly? _readDate()
     {
         while (true)
@@ -314,6 +344,7 @@ public class MainMenu
         Console.WriteLine($"Subject [name] is created"); 
     }
     
+    // ____________________________________________
     private static void _showMenuOption()
     {
         const int width = 38;
@@ -335,13 +366,16 @@ public class MainMenu
         Console.WriteLine($"| {$"{(int)enMenuOptions.ViewSubjects}. View subjects".PadRight(width)} |");
         Console.WriteLine($"| {$"{(int)enMenuOptions.DeleteSubject}. Delete subject".PadRight(width)} |");
         Console.WriteLine($"| {$"{(int)enMenuOptions.SetPriority}. Set task priority".PadRight(width)} |");
+        Console.WriteLine($"| {$"{(int)enMenuOptions.SetDescription}. Edit task description".PadRight(width)} |");
+        Console.WriteLine($"| {$"{(int)enMenuOptions.ViewTaskDetails}. View task details".PadRight(width)} |");
+        Console.WriteLine($"| {$"{(int)enMenuOptions.ReopenTask}. Reopen task".PadRight(width)} |");
         Console.WriteLine($"| {$"{lastOption}. Exit".PadRight(width)} |");
         Console.WriteLine(border);
         Console.WriteLine();
     }
 
     
-    
+    // ____________________________________________
     private static int _readMenuOption()
     {
         while (true)
@@ -381,6 +415,7 @@ public class MainMenu
                 break;
             // ____________________________________________
             case enMenuOptions.AddTasks:
+                Console.Clear();
                 Console.WriteLine();
                 string  taskName = _readStringInput("Enter task name: ");
                 tm.AddTask(taskName);
@@ -544,6 +579,55 @@ public class MainMenu
                 // The manager selects the task; Core validates and stores the choice.
                 tm.SetTaskPriority(taskNum - 1, priority);
                 Console.WriteLine($"Task priority updated to {priority}.");
+                break;
+            }
+
+            case enMenuOptions.SetDescription:
+            {
+                Console.Clear();
+                _ViewTasks(tasks);
+                if (tasks.Count == 0)
+                    break;
+
+                int taskNum = _readTaskNum(tasks, "Choose a task to edit its description: ");
+                _displayTaskDetails(tasks[taskNum - 1]);
+                Console.WriteLine("Enter a new description, or press Enter to clear it:");
+                // Unlike required-text input, an empty line intentionally clears this field.
+                string? description = Console.ReadLine();
+                if (description is null)
+                    throw new InvalidOperationException("Console input is unavailable.");
+
+                tm.SetTaskDescription(taskNum - 1, description);
+                Console.WriteLine(string.IsNullOrWhiteSpace(description)
+                    ? "Description cleared." : "Description updated successfully.");
+                break;
+            }
+
+            case enMenuOptions.ViewTaskDetails:
+            {
+                Console.Clear();
+                _ViewTasks(tasks);
+                if (tasks.Count == 0)
+                    break;
+
+                int taskNum = _readTaskNum(tasks, "Choose a task to view its details: ");
+                _displayTaskDetails(tasks[taskNum - 1]);
+                break;
+            }
+
+            case enMenuOptions.ReopenTask:
+            {
+                Console.Clear();
+                _ViewTasks(tasks);
+                if (tasks.Count == 0)
+                    break;
+
+                int taskNum = _readTaskNum(tasks, "Choose a task to reopen: ");
+                // Core reports whether reopening changed the task's completion state.
+                bool wasChanged = tm.ReopenTask(taskNum - 1);  
+                Console.WriteLine(wasChanged
+                    ? "Task reopened."
+                    : "Task is already incomplete.");
                 break;
             }
 

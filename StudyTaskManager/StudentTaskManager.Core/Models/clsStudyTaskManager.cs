@@ -1,166 +1,363 @@
-using System.Data.Common;
-using System.Globalization;
-
 namespace StudentTaskManager.Core.Models;
 
 public class clsStudyTaskManager
 {
+    // =========================================================
+    // DATA OWNED BY THIS MANAGER
+    // =========================================================
 
     private readonly List<clsStudyTask> _tasks = new();
-    private readonly List<clsSubject> _subjects = new(); 
+    private readonly List<clsSubject> _subjects = new();
 
-// ____________________________________________
-    public clsStudyTask AddTask(string name , clsSubject? subject=null , DateOnly ? dueDate = null , enTaskPriority priority = enTaskPriority.None , string ? description = null)
-    {
-  
-        if (subject != null && !_subjects.Contains(subject))
-            throw new ArgumentException("Subject does not belong to this manager", nameof(subject)); 
-        
-        
-        // 1. Create a StudyTask; its constructor validates the name.
-        // 2. Add that object to _tasks.
-        // 3. Return the same object.
-        clsStudyTask task = new clsStudyTask(name , subject , dueDate , priority, description);
 
-        _tasks.Add(task);
-        
-        return task;
-    }
-// ____________________________________________
-    public List<clsStudyTask> GetTasks()
-    {
-        return new List<clsStudyTask>(_tasks);
-    }
-    
-// ____________________________________________
-    public List<clsSubject> GetSubjects()
-    {
-        return new List<clsSubject>(_subjects); 
-    }
+    // =========================================================
+    // INTERNAL VALIDATION AND LOOKUP
+    // =========================================================
 
-// ____________________________________________
-    public clsSubject AddSubject(string name)
+    // ---------------------------------------------
+    private clsStudyTask GetTaskByIndex(int taskIndex)
     {
-        clsSubject subject = new clsSubject(name); 
-        _subjects.Add(subject);
-        return subject; 
-    }
-    
-    
-    // ____________________________________________
-    public void AssignTaskToSubject(int taskIndex, clsSubject? subject)
-    {
-        // Reject an index that does not identify an existing task.
+        // Validate before accessing the list.
         if (taskIndex < 0 || taskIndex >= _tasks.Count)
         {
             throw new ArgumentOutOfRangeException(nameof(taskIndex));
         }
 
-        // A supplied subject must belong to this manager.
+        return _tasks[taskIndex];
+    }
+
+    // ---------------------------------------------
+    private clsSubject GetSubjectByIndex(int subjectIndex)
+    {
+        if (subjectIndex < 0 || subjectIndex >= _subjects.Count)
+        {
+            throw new ArgumentOutOfRangeException(nameof(subjectIndex));
+        }
+
+        return _subjects[subjectIndex];
+    }
+
+    // ---------------------------------------------
+    private void ValidateTask(clsStudyTask task)
+    {
+        ArgumentNullException.ThrowIfNull(task);
+
+        // Accept only task objects belonging to this manager.
+        if (!_tasks.Contains(task))
+        {
+            throw new ArgumentException(
+                "Task does not belong to this manager.",
+                nameof(task));
+        }
+    }
+
+    // ---------------------------------------------
+    private void ValidateSubject(clsSubject? subject)
+    {
+        // Null is valid: it represents no subject assignment.
         if (subject != null && !_subjects.Contains(subject))
         {
             throw new ArgumentException(
-                "Subject does not belong to this manager.", nameof(subject));
+                "Subject does not belong to this manager.",
+                nameof(subject));
         }
-
-        _tasks[taskIndex].AssignSubject(subject);
     }
 
 
-    public void DeleteSubject(int subjectIndex)
+    // =========================================================
+    // TASK CREATION AND RETRIEVAL
+    // =========================================================
+
+    // ---------------------------------------------
+    public clsStudyTask AddTask(
+        string name,
+        clsSubject? subject = null,
+        DateOnly? dueDate = null,
+        enTaskPriority priority = enTaskPriority.None,
+        string? description = null)
     {
-        if (subjectIndex < 0 || subjectIndex >= _subjects.Count())
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(subjectIndex), "Subject index is outside the list.");
-        }
+        ValidateSubject(subject);
 
-        clsSubject subject = _subjects[subjectIndex];  
-        foreach (var task in _tasks)
-        {
-            if (task.Subject == subject) 
-                task.AssignSubject(null); 
-        }
+        // The constructor validates the task's own values.
+        clsStudyTask task = new(
+            name, subject, dueDate, priority, description);
 
-        _subjects.RemoveAt(subjectIndex);  
-        
+        _tasks.Add(task);
 
+        return task;
     }
 
-    
-    // ____________________________________________
+    // ---------------------------------------------
+    public List<clsStudyTask> GetTasks()
+    {
+        // Copy the collection while retaining the same task references.
+        // Adding/removing entries in the copy won't change our list.
+        return new List<clsStudyTask>(_tasks);
+    }
+
+
+    // =========================================================
+    // TASK COMPLETION AND REOPENING
+    // Object overloads support WinForms.
+    // Index overloads preserve ConsoleApp calls.
+    // =========================================================
+
+    // ---------------------------------------------
+    public bool CompleteTask(clsStudyTask task)
+    {
+        ValidateTask(task);
+
+        // Return true if the state changed; false if already complete.
+        return task.MarkTaskComplete();
+    }
+
+    // ---------------------------------------------
     public bool CompleteTask(int index)
     {
-        // Reject an index outside the list.
-        // Return the selected task's MarkTaskComplete() result.
-
-        if (index < 0 || index >= _tasks.Count)
-            throw new ArgumentOutOfRangeException(nameof(index));
-
-    return _tasks[index].MarkTaskComplete();
-
+        // Resolve the index, then reuse the object overload.
+        return CompleteTask(GetTaskByIndex(index));
     }
-    // ____________________________________________
+
+    // ---------------------------------------------
+    public bool ReopenTask(clsStudyTask task)
+    {
+        ValidateTask(task);
+
+        return task.Reopen();
+    }
+
+    // ---------------------------------------------
+    public bool ReopenTask(int taskIndex)
+    {
+        return ReopenTask(GetTaskByIndex(taskIndex));
+    }
+
+
+    // =========================================================
+    // TASK DELETION
+    // =========================================================
+
+    // ---------------------------------------------
+    public void DeleteTask(clsStudyTask task)
+    {
+        ValidateTask(task);
+
+        // Remove the actual task, independent of its displayed row.
+        _tasks.Remove(task);
+    }
+
+    // ---------------------------------------------
     public void DeleteTaskByIndex(int index)
     {
-        // Reject an index outside the list.
-        // Remove the selected entry with RemoveAt(index).
-
-        if (index < 0 || index >= _tasks.Count)
-            throw new ArgumentOutOfRangeException(nameof(index));
-
-        _tasks.RemoveAt(index);
-
+        // Preserve the existing ConsoleApp method name.
+        DeleteTask(GetTaskByIndex(index));
     }
-    
-    
-    // ____________________________________________
-    public void SetTaskDueDate(int taskIndex, DateOnly? dueDate)
+
+
+    // =========================================================
+    // TASK SUBJECT ASSIGNMENT
+    // =========================================================
+
+    // ---------------------------------------------
+    public void AssignTaskToSubject(
+        clsStudyTask task, clsSubject? subject)
     {
-            // Reject invalid indexes before accessing the list.
-            if (taskIndex < 0 || taskIndex >= _tasks.Count)
-            {
-                throw new ArgumentOutOfRangeException(nameof(taskIndex));
-            }
-        clsStudyTask task = _tasks[taskIndex]; 
+        ValidateTask(task);
+        ValidateSubject(subject);
+
+        // Null clears the assignment without deleting the task.
+        task.AssignSubject(subject);
+    }
+
+    // ---------------------------------------------
+    public void AssignTaskToSubject(
+        int taskIndex, clsSubject? subject)
+    {
+        AssignTaskToSubject(GetTaskByIndex(taskIndex), subject);
+    }
+
+
+    // =========================================================
+    // TASK DUE DATE, PRIORITY, AND DESCRIPTION
+    // The manager validates ownership.
+    // The task validates and changes its own state.
+    // =========================================================
+
+    // ---------------------------------------------
+    public void SetTaskDueDate(
+        clsStudyTask task, DateOnly? dueDate)
+    {
+        ValidateTask(task);
+
+        // Null removes the due date.
         task.SetDueDate(dueDate);
     }
 
-    // ____________________________________________
-    public void SetTaskPriority(int taskIndex, enTaskPriority priority)
+    // ---------------------------------------------
+    public void SetTaskDueDate(
+        int taskIndex, DateOnly? dueDate)
     {
-        // Validate the selection before accessing the task.
-        if (taskIndex < 0 || taskIndex >= _tasks.Count)
+        SetTaskDueDate(GetTaskByIndex(taskIndex), dueDate);
+    }
+
+    // ---------------------------------------------
+    public void SetTaskPriority(
+        clsStudyTask task, enTaskPriority priority)
+    {
+        ValidateTask(task);
+
+        // The task rejects undefined priority values.
+        task.SetPriority(priority);
+    }
+
+    // ---------------------------------------------
+    public void SetTaskPriority(
+        int taskIndex, enTaskPriority priority)
+    {
+        SetTaskPriority(GetTaskByIndex(taskIndex), priority);
+    }
+
+    // ---------------------------------------------
+    public void SetTaskDescription(
+        clsStudyTask task, string? description)
+    {
+        ValidateTask(task);
+
+        // The task handles null and trims the description.
+        task.SetDescription(description);
+    }
+
+    // ---------------------------------------------
+    public void SetTaskDescription(
+        int taskIndex, string? description)
+    {
+        SetTaskDescription(GetTaskByIndex(taskIndex), description);
+    }
+
+
+    // =========================================================
+    // SUBJECT CREATION AND RETRIEVAL
+    // =========================================================
+
+    // ---------------------------------------------
+    public clsSubject AddSubject(string name)
+    {
+        // The constructor validates the subject name.
+        clsSubject subject = new(name);
+
+        _subjects.Add(subject);
+
+        return subject;
+    }
+
+    // ---------------------------------------------
+    public List<clsSubject> GetSubjects()
+    {
+        // Protect collection membership while sharing subject references.
+        return new List<clsSubject>(_subjects);
+    }
+
+
+    // =========================================================
+    // SUBJECT DELETION
+    // Keep tasks and clear their deleted subject assignment.
+    // =========================================================
+
+    // ---------------------------------------------
+    public void DeleteSubject(clsSubject subject)
+    {
+        ArgumentNullException.ThrowIfNull(subject);
+        ValidateSubject(subject);
+
+        foreach (clsStudyTask task in _tasks)
         {
-            throw new ArgumentOutOfRangeException(nameof(taskIndex));
+            if (task.Subject == subject)
+            {
+                task.AssignSubject(null);
+            }
         }
 
-        // The task validates and stores the priority.
-        _tasks[taskIndex].SetPriority(priority);
+        _subjects.Remove(subject);
     }
-    
-    
- // ____________________________________________
- public void SetTaskDescription(int taskIndex, string? description)
- {
-     // Validate the task selection before accessing the list.
-     if (taskIndex < 0 || taskIndex >= _tasks.Count)
-     {
-         throw new ArgumentOutOfRangeException(nameof(taskIndex));
-     }
 
-     _tasks[taskIndex].SetDescription(description);
- }
+    // ---------------------------------------------
+    public void DeleteSubject(int subjectIndex)
+    {
+        DeleteSubject(GetSubjectByIndex(subjectIndex));
+    }
 
 
- public bool ReopenTask(int taskIndex)
+    // =========================================================
+    // TASK FILTERING
+    // Return new lists without changing the original task order.
+    // =========================================================
 
- {
+    // ---------------------------------------------
+    public List<clsStudyTask> GetTodayTasks(DateOnly today)
+    {
+        List<clsStudyTask> result = new();
 
-     if (taskIndex < 0 || taskIndex >= _tasks.Count())
-         throw new ArgumentOutOfRangeException(nameof(taskIndex));
+        foreach (clsStudyTask task in _tasks)
+        {
+            // A null DueDate does not match today.
+            if (!task.IsComplete && task.DueDate == today)
+            {
+                result.Add(task);
+            }
+        }
 
-    return _tasks[taskIndex].Reopen(); 
+        return result;
+    }
 
- }
+    // ---------------------------------------------
+    public List<clsStudyTask> GetOverdueTasks(DateOnly today)
+    {
+        List<clsStudyTask> result = new();
+
+        foreach (clsStudyTask task in _tasks)
+        {
+            // Reuse the existing completion and date checks.
+            if (task.IsOverdue(today))
+            {
+                result.Add(task);
+            }
+        }
+
+        return result;
+    }
+
+    // ---------------------------------------------
+    public List<clsStudyTask> GetUpcomingTasks(DateOnly today)
+    {
+        List<clsStudyTask> result = new();
+
+        foreach (clsStudyTask task in _tasks)
+        {
+            // Include incomplete tasks due after today.
+            // A null DueDate makes this comparison false.
+            if (!task.IsComplete && task.DueDate > today)
+            {
+                result.Add(task);
+            }
+        }
+
+        return result;
+    }
+
+    // ---------------------------------------------
+    public List<clsStudyTask> GetCompletedTasks()
+    {
+        List<clsStudyTask> result = new();
+
+        foreach (clsStudyTask task in _tasks)
+        {
+            // Completion qualifies regardless of the due date.
+            if (task.IsComplete)
+            {
+                result.Add(task);
+            }
+        }
+
+        return result;
+    }
 }

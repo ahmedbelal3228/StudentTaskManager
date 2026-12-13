@@ -21,7 +21,8 @@ namespace StudentTaskManager.WinForms
             Today,
             Overdue,
             Upcoming,
-            Completed
+            Completed, 
+            Subject
         }
 
         // Remember the selected view between button clicks.
@@ -53,7 +54,7 @@ namespace StudentTaskManager.WinForms
 
             _taskManager.AddTask(taskName);
 
-            DisplayTasks(_taskManager.GetTasks());
+            RefreshTasks(); 
             txtTaskName.Clear();
             txtTaskName.Focus();
         }
@@ -107,9 +108,23 @@ namespace StudentTaskManager.WinForms
             DateOnly today = DateOnly.FromDateTime(DateTime.Today);
             List<clsStudyTask> tasks;
 
+            // --------------------
+            // If the subject list was cleared, return to All Tasks.
+            if (_currentView == enTaskView.Subject &&
+                lstSubjects.SelectedIndex < 0)
+            {
+                _currentView = enTaskView.All;
+            }
+
+            // Clear the subject selection when a view button is used.
+            if (_currentView != enTaskView.Subject)
+            {
+                lstSubjects.ClearSelected();
+            }
+            // --------------------
+
             switch (_currentView)
             {
-
                 case enTaskView.Today:
                     tasks = _taskManager.GetTodayTasks(today);
                     break;
@@ -117,7 +132,6 @@ namespace StudentTaskManager.WinForms
                 case enTaskView.Overdue:
                     tasks = _taskManager.GetOverdueTasks(today);
                     break;
-
 
                 case enTaskView.Upcoming:
                     tasks = _taskManager.GetUpcomingTasks(today);
@@ -127,13 +141,34 @@ namespace StudentTaskManager.WinForms
                     tasks = _taskManager.GetCompletedTasks();
                     break;
 
+                // --------------------
+                case enTaskView.Subject:
+                    {
+                        tasks = new List<clsStudyTask>();
+
+                        // Real subjects become objects; "No subject" becomes null.
+                        clsSubject? selectedSubject =
+                            lstSubjects.SelectedItem as clsSubject;
+
+                        foreach (clsStudyTask task in _taskManager.GetTasks())
+                        {
+                            // A null subject also matches tasks without a subject.
+                            if (task.Subject == selectedSubject)
+                            {
+                                tasks.Add(task);
+                            }
+                        }
+
+                        break;
+                    }
+                // --------------------
+
                 default:
-                    // All is the initial view.
                     tasks = _taskManager.GetTasks();
                     break;
             }
 
-            // Reuse the method that draws the table rows.
+            // Draw the matching tasks and update button highlighting.
             DisplayTasks(tasks);
             UpdateFilterButtons();
         }
@@ -324,7 +359,7 @@ namespace StudentTaskManager.WinForms
             }
 
             _taskManager.DeleteTask(task);
-            DisplayTasks(_taskManager.GetTasks());
+            RefreshTasks();
 
         }
 
@@ -447,7 +482,14 @@ namespace StudentTaskManager.WinForms
 
         private void lstSubjects_SelectedIndexChanged(object sender, EventArgs e)
         {
+               // Clearing or reloading the list also triggers this event.
+    // Ignore it when no item is selected.
+    if (lstSubjects.SelectedIndex < 0)
+        return;
 
+    // Show tasks belonging to the selected subject.
+    _currentView = enTaskView.Subject;
+    RefreshTasks();
         }
 
         private void btnAddSubTaskRSB_Click(object sender, EventArgs e)

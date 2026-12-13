@@ -30,7 +30,7 @@
         {
             lblTaskName = new Label();
             txtTaskName = new TextBox();
-            panel1 = new Panel();
+            pnlTaskViews = new Panel();
             btnManageSubjects = new Button();
             label1 = new Label();
             lstSubjects = new ListBox();
@@ -51,8 +51,27 @@
             btnCompleteTask = new Button();
             btnReopenTask = new Button();
             btnDeleteTask = new Button();
-            panel1.SuspendLayout();
+            pnlTaskDetails = new Panel();
+            btnSaveChanges = new Button();
+            btnDeleteRSB = new Button();
+            btnRenameRSB = new Button();
+            btnAddSubTaskRSB = new Button();
+            cblSubtasks = new CheckedListBox();
+            lblSubtasks = new Label();
+            txtDescription = new TextBox();
+            lblDescription = new Label();
+            cmbPriority = new ComboBox();
+            lblPriorityRightSideBar = new Label();
+            dtpDueDate = new DateTimePicker();
+            lblDueDateRSB = new Label();
+            cmbSubject = new ComboBox();
+            lblSubjectRSB = new Label();
+            txtEditTaskName = new TextBox();
+            lblNameRSB = new Label();
+            lblTaskDetail = new Label();
+            pnlTaskViews.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dgvTasks).BeginInit();
+            pnlTaskDetails.SuspendLayout();
             SuspendLayout();
             // 
             // lblTaskName
@@ -60,7 +79,7 @@
             lblTaskName.AutoSize = true;
             lblTaskName.Font = new Font("Segoe UI", 18F, FontStyle.Bold, GraphicsUnit.Point, 0);
             lblTaskName.ForeColor = Color.FromArgb(30, 41, 59);
-            lblTaskName.Location = new Point(201, 13);
+            lblTaskName.Location = new Point(191, 16);
             lblTaskName.Margin = new Padding(2, 0, 2, 0);
             lblTaskName.Name = "lblTaskName";
             lblTaskName.Size = new Size(112, 32);
@@ -69,43 +88,44 @@
             // 
             // txtTaskName
             // 
-            txtTaskName.ForeColor = Color.Gray;
-            txtTaskName.Location = new Point(208, 81);
+            txtTaskName.ForeColor = Color.FromArgb(51, 65, 85);
+            txtTaskName.Location = new Point(191, 81);
             txtTaskName.Margin = new Padding(2, 1, 2, 1);
             txtTaskName.Name = "txtTaskName";
             txtTaskName.PlaceholderText = "Enter a task name...";
             txtTaskName.Size = new Size(337, 23);
             txtTaskName.TabIndex = 1;
             // 
-            // panel1
+            // pnlTaskViews
             // 
-            panel1.BackColor = Color.FromArgb(245, 246, 248);
-            panel1.Controls.Add(btnManageSubjects);
-            panel1.Controls.Add(label1);
-            panel1.Controls.Add(lstSubjects);
-            panel1.Controls.Add(btnCompleted);
-            panel1.Controls.Add(btnUpcoming);
-            panel1.Controls.Add(btnOverdue);
-            panel1.Controls.Add(btnToday);
-            panel1.Controls.Add(lblTaskViews);
-            panel1.Controls.Add(btnAllTasks);
-            panel1.Dock = DockStyle.Left;
-            panel1.Location = new Point(0, 0);
-            panel1.Margin = new Padding(2, 1, 2, 1);
-            panel1.Name = "panel1";
-            panel1.Size = new Size(184, 527);
-            panel1.TabIndex = 3;
+            pnlTaskViews.BackColor = Color.FromArgb(245, 246, 248);
+            pnlTaskViews.Controls.Add(btnManageSubjects);
+            pnlTaskViews.Controls.Add(label1);
+            pnlTaskViews.Controls.Add(lstSubjects);
+            pnlTaskViews.Controls.Add(btnCompleted);
+            pnlTaskViews.Controls.Add(btnUpcoming);
+            pnlTaskViews.Controls.Add(btnOverdue);
+            pnlTaskViews.Controls.Add(btnToday);
+            pnlTaskViews.Controls.Add(lblTaskViews);
+            pnlTaskViews.Controls.Add(btnAllTasks);
+            pnlTaskViews.Dock = DockStyle.Left;
+            pnlTaskViews.Location = new Point(0, 0);
+            pnlTaskViews.Margin = new Padding(2, 1, 2, 1);
+            pnlTaskViews.Name = "pnlTaskViews";
+            pnlTaskViews.Size = new Size(173, 527);
+            pnlTaskViews.TabIndex = 3;
             // 
             // btnManageSubjects
             // 
             btnManageSubjects.Anchor = AnchorStyles.Bottom;
-            btnManageSubjects.Location = new Point(16, 476);
+            btnManageSubjects.Location = new Point(10, 476);
             btnManageSubjects.Margin = new Padding(2, 1, 2, 1);
             btnManageSubjects.Name = "btnManageSubjects";
             btnManageSubjects.Size = new Size(144, 22);
             btnManageSubjects.TabIndex = 10;
             btnManageSubjects.Text = "Manage Subjects";
             btnManageSubjects.UseVisualStyleBackColor = true;
+            btnManageSubjects.Click += btnManageSubjects_Click;
             // 
             // label1
             // 
@@ -123,12 +143,12 @@
             // 
             lstSubjects.ForeColor = Color.FromArgb(51, 65, 85);
             lstSubjects.FormattingEnabled = true;
-            lstSubjects.Items.AddRange(new object[] { "Algorithms", "Database", "SWE", "No Subject" });
             lstSubjects.Location = new Point(16, 293);
             lstSubjects.Margin = new Padding(2, 1, 2, 1);
             lstSubjects.Name = "lstSubjects";
             lstSubjects.Size = new Size(146, 124);
             lstSubjects.TabIndex = 4;
+            lstSubjects.SelectedIndexChanged += lstSubjects_SelectedIndexChanged;
             // 
             // btnCompleted
             // 
@@ -208,7 +228,7 @@
             btnAddTask.BackColor = Color.FromArgb(214, 233, 255);
             btnAddTask.Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
             btnAddTask.ForeColor = Color.FromArgb(51, 65, 85);
-            btnAddTask.Location = new Point(556, 77);
+            btnAddTask.Location = new Point(539, 78);
             btnAddTask.Margin = new Padding(2, 1, 2, 1);
             btnAddTask.Name = "btnAddTask";
             btnAddTask.Size = new Size(120, 26);
@@ -222,7 +242,7 @@
             label2.AutoSize = true;
             label2.Font = new Font("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point, 0);
             label2.ForeColor = Color.FromArgb(51, 65, 85);
-            label2.Location = new Point(208, 44);
+            label2.Location = new Point(191, 44);
             label2.Margin = new Padding(2, 0, 2, 0);
             label2.Name = "label2";
             label2.Size = new Size(159, 15);
@@ -237,7 +257,7 @@
             dgvTasks.BackgroundColor = Color.White;
             dgvTasks.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             dgvTasks.Columns.AddRange(new DataGridViewColumn[] { colTaskName, colSubject, colDueDate, colPriority, colState });
-            dgvTasks.Location = new Point(208, 118);
+            dgvTasks.Location = new Point(191, 118);
             dgvTasks.Margin = new Padding(2, 1, 2, 1);
             dgvTasks.Name = "dgvTasks";
             dgvTasks.ReadOnly = true;
@@ -246,6 +266,7 @@
             dgvTasks.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dgvTasks.Size = new Size(588, 289);
             dgvTasks.TabIndex = 5;
+            dgvTasks.SelectionChanged += dgvTasks_SelectionChanged;
             // 
             // colTaskName
             // 
@@ -290,10 +311,10 @@
             // btnCompleteTask
             // 
             btnCompleteTask.ForeColor = Color.FromArgb(51, 65, 85);
-            btnCompleteTask.Location = new Point(208, 415);
+            btnCompleteTask.Location = new Point(191, 415);
             btnCompleteTask.Margin = new Padding(2, 1, 2, 1);
             btnCompleteTask.Name = "btnCompleteTask";
-            btnCompleteTask.Size = new Size(103, 23);
+            btnCompleteTask.Size = new Size(103, 25);
             btnCompleteTask.TabIndex = 11;
             btnCompleteTask.Text = "Complete";
             btnCompleteTask.UseVisualStyleBackColor = true;
@@ -302,10 +323,10 @@
             // btnReopenTask
             // 
             btnReopenTask.ForeColor = Color.FromArgb(51, 65, 85);
-            btnReopenTask.Location = new Point(322, 415);
+            btnReopenTask.Location = new Point(305, 415);
             btnReopenTask.Margin = new Padding(2, 1, 2, 1);
             btnReopenTask.Name = "btnReopenTask";
-            btnReopenTask.Size = new Size(103, 23);
+            btnReopenTask.Size = new Size(103, 25);
             btnReopenTask.TabIndex = 12;
             btnReopenTask.Text = "Reopen";
             btnReopenTask.UseVisualStyleBackColor = true;
@@ -314,14 +335,240 @@
             // btnDeleteTask
             // 
             btnDeleteTask.ForeColor = Color.FromArgb(51, 65, 85);
-            btnDeleteTask.Location = new Point(439, 415);
+            btnDeleteTask.Location = new Point(422, 415);
             btnDeleteTask.Margin = new Padding(2, 1, 2, 1);
             btnDeleteTask.Name = "btnDeleteTask";
-            btnDeleteTask.Size = new Size(103, 23);
+            btnDeleteTask.Size = new Size(103, 25);
             btnDeleteTask.TabIndex = 13;
             btnDeleteTask.Text = "Delete";
             btnDeleteTask.UseVisualStyleBackColor = true;
             btnDeleteTask.Click += btnDeleteTask_Click;
+            // 
+            // pnlTaskDetails
+            // 
+            pnlTaskDetails.AutoScroll = true;
+            pnlTaskDetails.BackColor = Color.FromArgb(245, 246, 248);
+            pnlTaskDetails.Controls.Add(btnSaveChanges);
+            pnlTaskDetails.Controls.Add(btnDeleteRSB);
+            pnlTaskDetails.Controls.Add(btnRenameRSB);
+            pnlTaskDetails.Controls.Add(btnAddSubTaskRSB);
+            pnlTaskDetails.Controls.Add(cblSubtasks);
+            pnlTaskDetails.Controls.Add(lblSubtasks);
+            pnlTaskDetails.Controls.Add(txtDescription);
+            pnlTaskDetails.Controls.Add(lblDescription);
+            pnlTaskDetails.Controls.Add(cmbPriority);
+            pnlTaskDetails.Controls.Add(lblPriorityRightSideBar);
+            pnlTaskDetails.Controls.Add(dtpDueDate);
+            pnlTaskDetails.Controls.Add(lblDueDateRSB);
+            pnlTaskDetails.Controls.Add(cmbSubject);
+            pnlTaskDetails.Controls.Add(lblSubjectRSB);
+            pnlTaskDetails.Controls.Add(txtEditTaskName);
+            pnlTaskDetails.Controls.Add(lblNameRSB);
+            pnlTaskDetails.Controls.Add(lblTaskDetail);
+            pnlTaskDetails.Dock = DockStyle.Right;
+            pnlTaskDetails.Location = new Point(796, 0);
+            pnlTaskDetails.Margin = new Padding(2);
+            pnlTaskDetails.Name = "pnlTaskDetails";
+            pnlTaskDetails.Size = new Size(238, 527);
+            pnlTaskDetails.TabIndex = 14;
+            // 
+            // btnSaveChanges
+            // 
+            btnSaveChanges.BackColor = Color.FromArgb(214, 233, 255);
+            btnSaveChanges.Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            btnSaveChanges.ForeColor = Color.FromArgb(51, 65, 85);
+            btnSaveChanges.Location = new Point(117, 488);
+            btnSaveChanges.Margin = new Padding(2, 1, 2, 1);
+            btnSaveChanges.Name = "btnSaveChanges";
+            btnSaveChanges.Size = new Size(105, 25);
+            btnSaveChanges.TabIndex = 15;
+            btnSaveChanges.Text = "Save changes";
+            btnSaveChanges.UseVisualStyleBackColor = false;
+            btnSaveChanges.Click += btnSaveChanges_Click;
+            // 
+            // btnDeleteRSB
+            // 
+            btnDeleteRSB.ForeColor = Color.FromArgb(51, 65, 85);
+            btnDeleteRSB.Location = new Point(153, 430);
+            btnDeleteRSB.Margin = new Padding(2, 1, 2, 1);
+            btnDeleteRSB.Name = "btnDeleteRSB";
+            btnDeleteRSB.Size = new Size(69, 22);
+            btnDeleteRSB.TabIndex = 29;
+            btnDeleteRSB.Text = "Delete";
+            btnDeleteRSB.UseVisualStyleBackColor = true;
+            btnDeleteRSB.Click += btnDeleteRSB_Click;
+            // 
+            // btnRenameRSB
+            // 
+            btnRenameRSB.ForeColor = Color.FromArgb(51, 65, 85);
+            btnRenameRSB.Location = new Point(81, 430);
+            btnRenameRSB.Margin = new Padding(2, 1, 2, 1);
+            btnRenameRSB.Name = "btnRenameRSB";
+            btnRenameRSB.Size = new Size(69, 22);
+            btnRenameRSB.TabIndex = 28;
+            btnRenameRSB.Text = "Rename";
+            btnRenameRSB.UseVisualStyleBackColor = true;
+            btnRenameRSB.Click += btnRenameRSB_Click_1;
+            // 
+            // btnAddSubTaskRSB
+            // 
+            btnAddSubTaskRSB.ForeColor = Color.FromArgb(51, 65, 85);
+            btnAddSubTaskRSB.Location = new Point(10, 430);
+            btnAddSubTaskRSB.Margin = new Padding(2, 1, 2, 1);
+            btnAddSubTaskRSB.Name = "btnAddSubTaskRSB";
+            btnAddSubTaskRSB.Size = new Size(69, 22);
+            btnAddSubTaskRSB.TabIndex = 15;
+            btnAddSubTaskRSB.Text = "Add";
+            btnAddSubTaskRSB.UseVisualStyleBackColor = true;
+            btnAddSubTaskRSB.Click += btnAddSubTaskRSB_Click;
+            // 
+            // cblSubtasks
+            // 
+            cblSubtasks.FormattingEnabled = true;
+            cblSubtasks.Location = new Point(10, 343);
+            cblSubtasks.Margin = new Padding(2);
+            cblSubtasks.Name = "cblSubtasks";
+            cblSubtasks.Size = new Size(213, 76);
+            cblSubtasks.TabIndex = 27;
+            cblSubtasks.ItemCheck += cblSubtasks_ItemCheck;
+            // 
+            // lblSubtasks
+            // 
+            lblSubtasks.AutoSize = true;
+            lblSubtasks.BackColor = Color.Transparent;
+            lblSubtasks.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            lblSubtasks.ForeColor = Color.FromArgb(30, 41, 59);
+            lblSubtasks.Location = new Point(9, 322);
+            lblSubtasks.Margin = new Padding(2, 0, 2, 0);
+            lblSubtasks.Name = "lblSubtasks";
+            lblSubtasks.Size = new Size(56, 15);
+            lblSubtasks.TabIndex = 26;
+            lblSubtasks.Text = "Subtasks";
+            // 
+            // txtDescription
+            // 
+            txtDescription.Location = new Point(10, 270);
+            txtDescription.Margin = new Padding(2);
+            txtDescription.Multiline = true;
+            txtDescription.Name = "txtDescription";
+            txtDescription.Size = new Size(206, 47);
+            txtDescription.TabIndex = 25;
+            // 
+            // lblDescription
+            // 
+            lblDescription.AutoSize = true;
+            lblDescription.BackColor = Color.Transparent;
+            lblDescription.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            lblDescription.ForeColor = Color.FromArgb(30, 41, 59);
+            lblDescription.Location = new Point(9, 249);
+            lblDescription.Margin = new Padding(2, 0, 2, 0);
+            lblDescription.Name = "lblDescription";
+            lblDescription.Size = new Size(71, 15);
+            lblDescription.TabIndex = 24;
+            lblDescription.Text = "Description";
+            // 
+            // cmbPriority
+            // 
+            cmbPriority.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbPriority.FormattingEnabled = true;
+            cmbPriority.Location = new Point(10, 216);
+            cmbPriority.Margin = new Padding(2);
+            cmbPriority.Name = "cmbPriority";
+            cmbPriority.Size = new Size(203, 23);
+            cmbPriority.TabIndex = 23;
+            // 
+            // lblPriorityRightSideBar
+            // 
+            lblPriorityRightSideBar.AutoSize = true;
+            lblPriorityRightSideBar.BackColor = Color.Transparent;
+            lblPriorityRightSideBar.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            lblPriorityRightSideBar.ForeColor = Color.FromArgb(30, 41, 59);
+            lblPriorityRightSideBar.Location = new Point(9, 194);
+            lblPriorityRightSideBar.Margin = new Padding(2, 0, 2, 0);
+            lblPriorityRightSideBar.Name = "lblPriorityRightSideBar";
+            lblPriorityRightSideBar.Size = new Size(48, 15);
+            lblPriorityRightSideBar.TabIndex = 22;
+            lblPriorityRightSideBar.Text = "Priority";
+            // 
+            // dtpDueDate
+            // 
+            dtpDueDate.Format = DateTimePickerFormat.Short;
+            dtpDueDate.Location = new Point(10, 166);
+            dtpDueDate.Margin = new Padding(2);
+            dtpDueDate.Name = "dtpDueDate";
+            dtpDueDate.ShowCheckBox = true;
+            dtpDueDate.Size = new Size(163, 23);
+            dtpDueDate.TabIndex = 20;
+            // 
+            // lblDueDateRSB
+            // 
+            lblDueDateRSB.AutoSize = true;
+            lblDueDateRSB.BackColor = Color.Transparent;
+            lblDueDateRSB.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            lblDueDateRSB.ForeColor = Color.FromArgb(30, 41, 59);
+            lblDueDateRSB.Location = new Point(9, 144);
+            lblDueDateRSB.Margin = new Padding(2, 0, 2, 0);
+            lblDueDateRSB.Name = "lblDueDateRSB";
+            lblDueDateRSB.Size = new Size(58, 15);
+            lblDueDateRSB.TabIndex = 19;
+            lblDueDateRSB.Text = "Due date";
+            // 
+            // cmbSubject
+            // 
+            cmbSubject.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbSubject.FormattingEnabled = true;
+            cmbSubject.Location = new Point(10, 114);
+            cmbSubject.Margin = new Padding(2);
+            cmbSubject.Name = "cmbSubject";
+            cmbSubject.Size = new Size(203, 23);
+            cmbSubject.TabIndex = 18;
+            // 
+            // lblSubjectRSB
+            // 
+            lblSubjectRSB.AutoSize = true;
+            lblSubjectRSB.BackColor = Color.Transparent;
+            lblSubjectRSB.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            lblSubjectRSB.ForeColor = Color.FromArgb(30, 41, 59);
+            lblSubjectRSB.Location = new Point(9, 93);
+            lblSubjectRSB.Margin = new Padding(2, 0, 2, 0);
+            lblSubjectRSB.Name = "lblSubjectRSB";
+            lblSubjectRSB.Size = new Size(49, 15);
+            lblSubjectRSB.TabIndex = 17;
+            lblSubjectRSB.Text = "Subject";
+            // 
+            // txtEditTaskName
+            // 
+            txtEditTaskName.ForeColor = Color.FromArgb(51, 65, 85);
+            txtEditTaskName.Location = new Point(10, 65);
+            txtEditTaskName.Margin = new Padding(2, 1, 2, 1);
+            txtEditTaskName.Name = "txtEditTaskName";
+            txtEditTaskName.Size = new Size(203, 23);
+            txtEditTaskName.TabIndex = 15;
+            // 
+            // lblNameRSB
+            // 
+            lblNameRSB.AutoSize = true;
+            lblNameRSB.BackColor = Color.Transparent;
+            lblNameRSB.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            lblNameRSB.ForeColor = Color.FromArgb(30, 41, 59);
+            lblNameRSB.Location = new Point(9, 46);
+            lblNameRSB.Margin = new Padding(2, 0, 2, 0);
+            lblNameRSB.Name = "lblNameRSB";
+            lblNameRSB.Size = new Size(40, 15);
+            lblNameRSB.TabIndex = 16;
+            lblNameRSB.Text = "Name";
+            // 
+            // lblTaskDetail
+            // 
+            lblTaskDetail.AutoSize = true;
+            lblTaskDetail.Font = new Font("Segoe UI", 15.8571434F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            lblTaskDetail.ForeColor = Color.FromArgb(30, 41, 59);
+            lblTaskDetail.Location = new Point(2, 12);
+            lblTaskDetail.Margin = new Padding(2, 0, 2, 0);
+            lblTaskDetail.Name = "lblTaskDetail";
+            lblTaskDetail.Size = new Size(133, 30);
+            lblTaskDetail.TabIndex = 15;
+            lblTaskDetail.Text = "Task details";
             // 
             // frmMain
             // 
@@ -329,12 +576,13 @@
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(1034, 527);
+            Controls.Add(pnlTaskDetails);
             Controls.Add(btnDeleteTask);
             Controls.Add(btnReopenTask);
             Controls.Add(btnCompleteTask);
             Controls.Add(dgvTasks);
             Controls.Add(label2);
-            Controls.Add(panel1);
+            Controls.Add(pnlTaskViews);
             Controls.Add(btnAddTask);
             Controls.Add(txtTaskName);
             Controls.Add(lblTaskName);
@@ -342,9 +590,11 @@
             Name = "frmMain";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Student Tasks Manager";
-            panel1.ResumeLayout(false);
-            panel1.PerformLayout();
+            pnlTaskViews.ResumeLayout(false);
+            pnlTaskViews.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)dgvTasks).EndInit();
+            pnlTaskDetails.ResumeLayout(false);
+            pnlTaskDetails.PerformLayout();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -353,7 +603,7 @@
 
         private Label lblTaskName;
         private TextBox txtTaskName;
-        private Panel panel1;
+        private Panel pnlTaskViews;
         private Label lblTaskViews;
         private Button btnAllTasks;
         private Label label1;
@@ -374,5 +624,23 @@
         private Button btnCompleteTask;
         private Button btnReopenTask;
         private Button btnDeleteTask;
+        private Panel pnlTaskDetails;
+        private Label lblTaskDetail;
+        private TextBox txtEditTaskName;
+        private Label lblNameRSB;
+        private DateTimePicker dtpDueDate;
+        private Label lblDueDateRSB;
+        private ComboBox cmbSubject;
+        private Label lblSubjectRSB;
+        private Label lblSubtasks;
+        private TextBox txtDescription;
+        private Label lblDescription;
+        private ComboBox cmbPriority;
+        private Label lblPriorityRightSideBar;
+        private Button btnDeleteRSB;
+        private Button btnRenameRSB;
+        private Button btnAddSubTaskRSB;
+        private CheckedListBox cblSubtasks;
+        private Button btnSaveChanges;
     }
 }

@@ -153,6 +153,15 @@ public class clsStudyTaskManager
         DeleteTask(GetTaskByIndex(index));
     }
 
+    // ---------------------------------------------
+    public void RenameTask(clsStudyTask task, string newName)
+    {
+        ValidateTask(task);
+
+        // The task validates and stores its own name.
+        task.Rename(newName);
+    }
+
 
     // =========================================================
     // TASK SUBJECT ASSIGNMENT

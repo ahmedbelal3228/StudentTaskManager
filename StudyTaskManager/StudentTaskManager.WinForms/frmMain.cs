@@ -1,6 +1,6 @@
 using StudentTaskManager.Core.Models;
-using System.Drawing.Text;
-using static System.Windows.Forms.AxHost;
+using StudentTaskManager.Data;
+using Microsoft.Data.Sqlite;
 
 namespace StudentTaskManager.WinForms
 {
@@ -9,9 +9,8 @@ namespace StudentTaskManager.WinForms
         // Share one manager across this form's event handlers.
         private readonly clsStudyTaskManager _taskManager = new();
 
-
-        // telling the checklist “I’m just displaying the saved checkmark. Don’t treat this as a user edit.”
-        // this prevents him from triggering the ItemCheck event . when loading or updating the checklist
+        // Ignore ItemCheck handling while displaying saved completion states.
+        // The event still fires, but its handler returns without saving.
         private bool _loadingSubTasks;
 
         // The available task views.
@@ -21,22 +20,51 @@ namespace StudentTaskManager.WinForms
             Today,
             Overdue,
             Upcoming,
-            Completed, 
+            Completed,
             Subject
         }
 
         // Remember the selected view between button clicks.
         private enTaskView _currentView = enTaskView.All;
 
+        // CONSTRUCTOR
+        // ---------------------------------------------
         public frmMain()
         {
-            // Create the controls configured in the designer.
             InitializeComponent();
-            // Store enum values in the dropdown, not just their text.
-            cmbPriority.DataSource = Enum.GetValues(typeof(enTaskPriority));
-            cmbPriority.SelectedItem = enTaskPriority.None;
-            LoadSubjectChoices();
 
+            cmbPriority.DataSource =
+                Enum.GetValues(typeof(enTaskPriority));
+
+            cmbPriority.SelectedItem = enTaskPriority.None;
+
+            // --------------------
+            // Restore subjects first because tasks can reference them.
+            foreach (var row in clsSubjectData.GetAll())
+            {
+                _taskManager.AddSubject(row.Name, row.SubjectId);
+            }
+
+            // Read saved tasks, preserving their IDs and subject references.
+            List<clsSubject> subjects = _taskManager.GetSubjects();
+            List<clsStudyTask> tasks = clsTaskData.GetAll(subjects);
+
+            foreach (clsStudyTask task in tasks)
+            {
+                // Restore each parent's saved subtasks before displaying it.
+                List<clsSubTask> subTasks = clsSubTaskData.GetAll(task.TaskId);
+
+                foreach (clsSubTask subTask in subTasks)
+                {
+                    task.AddSubTask(subTask);
+                }
+
+                _taskManager.AddTask(task);
+            }
+            // --------------------
+
+            LoadSubjectChoices();
+            LoadSidebarSubjects();
             RefreshTasks();
         }
 
@@ -52,11 +80,27 @@ namespace StudentTaskManager.WinForms
                 return;
             }
 
-            _taskManager.AddTask(taskName);
+            try
+            {
+                // --------------------
+                // Create one task, save its values, and assign its generated ID.
+                clsStudyTask task = new clsStudyTask(taskName);
 
-            RefreshTasks(); 
-            txtTaskName.Clear();
-            txtTaskName.Focus();
+                long taskId = clsTaskData.Add(task);
+                task.AssignTaskId(taskId);
+
+                // Store the same object in the manager's in-memory list.
+                _taskManager.AddTask(task);
+                // --------------------
+
+                RefreshTasks();
+                txtTaskName.Clear();
+                txtTaskName.Focus();
+            }
+            catch (SqliteException ex)
+            {
+                MessageBox.Show($"Could not save the task: {ex.Message}");
+            }
         }
 
         // ---------------------------------------------
@@ -101,8 +145,12 @@ namespace StudentTaskManager.WinForms
             LoadSelectedTaskDetails();
         }
 
-
         // ---------------------------------------------
+        // ---------------------------------------------
+        /// <summary>
+        /// Refreshes the task table using the active filter
+        /// and updates the filter buttons.
+        /// </summary>
         private void RefreshTasks()
         {
             DateOnly today = DateOnly.FromDateTime(DateTime.Today);
@@ -173,7 +221,6 @@ namespace StudentTaskManager.WinForms
             UpdateFilterButtons();
         }
 
-
         // ---------------------------------------------
         private void UpdateFilterButtons()
         {
@@ -197,7 +244,7 @@ namespace StudentTaskManager.WinForms
                 _currentView == enTaskView.Completed ? selected : normal;
         }
 
-
+        // *******************************************************
         // *******************************************************
         private void LoadSelectedTaskDetails()
         {
@@ -206,12 +253,18 @@ namespace StudentTaskManager.WinForms
             {
                 txtEditTaskName.Clear();
                 txtDescription.Clear();
+
+                dtpDueDate.Value = DateTime.Today;
                 dtpDueDate.Checked = false;
 
                 cmbPriority.SelectedItem = enTaskPriority.None;
 
                 // Index 0 is "No subject"; -1 means nothing is selected.
-                cmbSubject.SelectedIndex = cmbSubject.Items.Count > 0 ? 0 : -1;
+                cmbSubject.SelectedIndex =
+                    cmbSubject.Items.Count > 0 ? 0 : -1;
+
+                // Remove subtasks belonging to the previously selected task.
+                cblSubtasks.Items.Clear();
                 return;
             }
 
@@ -233,31 +286,29 @@ namespace StudentTaskManager.WinForms
             cmbPriority.SelectedItem = task.Priority;
 
             // ------------
-            // SUBJECT 
+            // SUBJECT
             if (task.Subject is null)
             {
-                // The first dropdown item represents no subject.
-                cmbSubject.SelectedIndex = cmbSubject.Items.Count > 0 ? 0 : -1;
+                cmbSubject.SelectedIndex =
+                    cmbSubject.Items.Count > 0 ? 0 : -1;
             }
             else
             {
-                // Select the actual subject object stored in the dropdown.
+                // Select the same subject object held by the manager.
                 cmbSubject.SelectedItem = task.Subject;
             }
-            // -----------
+            // ------------
+
             // SUBTASKS
-            cblSubtasks.Items.Clear();
-            LoadSubTasks(task);  // Load subtasks belonging to this task.
-
-            // -----------
-
-
+            // LoadSubTasks already clears the checklist with its loading guard active.
+            LoadSubTasks(task);
+            // ------------
+        }
 
 
-        }// *******************************************************
-
-        // ---------------------------------------------
         // Fill the Subject dropdown with existing subjects and "No subject" is there isn't any
+        // *******************************************************
+        // ---------------------------------------------
         private void LoadSubjectChoices()
         {
             cmbSubject.Items.Clear();
@@ -293,8 +344,6 @@ namespace StudentTaskManager.WinForms
             lstSubjects.Items.Add("No subject");
         }
 
-
-
         // Fill the checklist with the selected task's subtasks.
         // ---------------------------------------------
         private void LoadSubTasks(clsStudyTask task)
@@ -315,52 +364,112 @@ namespace StudentTaskManager.WinForms
             {
                 // Restore event handling even if loading fails.
 
-                _loadingSubTasks = false; 
+                _loadingSubTasks = false;
             }
         }
 
+
         // --------------------------------------------- ------------------------------- ------------------------------- ------------------------------- ------------------------------- -------------------------------
         // --------------------------------------------- ------------------------------- ------------------------------- ------------------------------- ------------------------------- -------------------------------
-
-
         // ---------------------------------------------
         private void btnCompleteTask_Click(object sender, EventArgs e)
         {
-            // it will return task object named "task" if not null . 
-            if (dgvTasks.CurrentRow?.Tag is not clsStudyTask task)
-            {
-                MessageBox.Show("Select a task first.");
-                return;
-            }
-            _taskManager.CompleteTask(task);
-
-            RefreshTasks();
+            ChangeTaskCompletion(true);
         }
 
+        // ---------------------------------------------
         private void btnReopenTask_Click(object sender, EventArgs e)
         {
+            ChangeTaskCompletion(false);
+        }
+
+        // ---------------------------------------------
+        /// <summary>
+        /// Saves the requested completion state before changing the original task.
+        /// </summary>
+        private void ChangeTaskCompletion(bool isComplete)
+        {
             if (dgvTasks.CurrentRow?.Tag is not clsStudyTask task)
             {
                 MessageBox.Show("Select a task first.");
                 return;
             }
-            _taskManager.ReopenTask(task);
-            RefreshTasks();
 
+            if (task.IsComplete == isComplete)
+                return; // Already in the requested state.
+
+            // --------------------
+            // Copy saved details so this operation changes only completion.
+            clsStudyTask editedTask = new clsStudyTask(
+                task.Name,
+                task.Subject,
+                task.DueDate,
+                task.Priority,
+                task.Description,
+                task.TaskId);
+
+            if (isComplete)
+            {
+                editedTask.MarkTaskComplete();
+            }
+            // Otherwise, the new object's default incomplete state is correct.
+            // --------------------
+
+            try
+            {
+                bool updated = clsTaskData.Update(editedTask);
+
+                if (!updated)
+                {
+                    MessageBox.Show("This task was not found in the database.");
+                    return;
+                }
+
+                // Change the original object after database saving succeeds.
+                if (isComplete)
+                {
+                    _taskManager.CompleteTask(task);
+                }
+                else
+                {
+                    _taskManager.ReopenTask(task);
+                }
+
+                RefreshTasks();
+            }
+            catch (SqliteException ex)
+            {
+                MessageBox.Show($"Could not change completion: {ex.Message}");
+            }
         }
 
+        // ---------------------------------------------
         private void btnDeleteTask_Click(object sender, EventArgs e)
         {
-
             if (dgvTasks.CurrentRow?.Tag is not clsStudyTask task)
             {
-                MessageBox.Show("Select a task first");
+                MessageBox.Show("Select a task first.");
                 return;
             }
 
-            _taskManager.DeleteTask(task);
-            RefreshTasks();
+            try
+            {
+                // Delete the saved row before removing the in-memory object.
+                bool deleted = clsTaskData.Delete(task.TaskId);
 
+                if (!deleted)
+                {
+                    MessageBox.Show("This task was not found in the database.");
+                    return;
+                }
+
+                _taskManager.DeleteTask(task);
+                RefreshTasks();
+            }
+            catch (SqliteException ex)
+            {
+                MessageBox.Show($"Could not delete the task: {ex.Message}");
+            }
         }
 
         // ---------------------------------------------
@@ -383,18 +492,12 @@ namespace StudentTaskManager.WinForms
             RefreshTasks();
         }
 
-
-
-
-
-
         // ---------------------------------------------
         private void btnUpcoming_Click_1(object sender, EventArgs e)
         {
             _currentView = enTaskView.Upcoming;
             RefreshTasks();
         }
-
 
         // ---------------------------------------------
         private void btnCompleted_Click_1(object sender, EventArgs e)
@@ -409,6 +512,7 @@ namespace StudentTaskManager.WinForms
             LoadSelectedTaskDetails();
         }
 
+        // ---------------------------------------------
         private void btnSaveChanges_Click(object sender, EventArgs e)
         {
             if (dgvTasks.CurrentRow?.Tag is not clsStudyTask task)
@@ -419,7 +523,6 @@ namespace StudentTaskManager.WinForms
 
             string name = txtEditTaskName.Text.Trim();
 
-            // Validate before changing any task values.
             if (string.IsNullOrWhiteSpace(name))
             {
                 MessageBox.Show("Task name cannot be empty.");
@@ -427,46 +530,62 @@ namespace StudentTaskManager.WinForms
                 return;
             }
 
-            // --------------------
-            // Read the selected priority before changing the task.
             if (cmbPriority.SelectedItem is not enTaskPriority priority)
             {
                 MessageBox.Show("Choose a priority.");
                 return;
             }
-            // --------------------
 
-            // Checked means use the date; unchecked means remove it.
             DateOnly? dueDate = dtpDueDate.Checked
                 ? DateOnly.FromDateTime(dtpDueDate.Value)
                 : null;
 
-            // --------------------
-            // Start with no subject assigned.
-            clsSubject? subject = null;
+            clsSubject? subject = cmbSubject.SelectedItem as clsSubject;
 
-            // Index 0 is the "No subject" option.
-            if (cmbSubject.SelectedIndex > 0)
+            // --------------------
+            // Prepare proposed changes without modifying the original task.
+            clsStudyTask editedTask = new clsStudyTask(
+                name,
+                subject,
+                dueDate,
+                priority,
+                txtDescription.Text,
+                task.TaskId);
+
+            // Saving details must preserve the existing completion state.
+            if (task.IsComplete)
             {
-                // Read the actual subject object from the dropdown.
-                subject = cmbSubject.SelectedItem as clsSubject;
+                editedTask.MarkTaskComplete();
             }
             // --------------------
 
-            _taskManager.RenameTask(task, name);
-            _taskManager.SetTaskDueDate(task, dueDate);
-            _taskManager.SetTaskDescription(task, txtDescription.Text);
+            try
+            {
+                bool updated = clsTaskData.Update(editedTask);
 
-            // --------------------
-            // Save the selected priority and subject.
-            _taskManager.SetTaskPriority(task, priority);
-            _taskManager.AssignTaskToSubject(task, subject);
-            // --------------------
+                if (!updated)
+                {
+                    MessageBox.Show("This task was not found in the database.");
+                    return;
+                }
 
-            // Update the table while keeping the active filter.
-            RefreshTasks();
+                // --------------------
+                // Apply changes to the existing object only after saving succeeds.
+                // Keeping that object also preserves its in-memory subtasks.
+                _taskManager.RenameTask(task, editedTask.Name);
+                _taskManager.SetTaskDueDate(task, editedTask.DueDate);
+                _taskManager.SetTaskDescription(task, editedTask.Description);
+                _taskManager.SetTaskPriority(task, editedTask.Priority);
+                _taskManager.AssignTaskToSubject(task, editedTask.Subject);
+                // --------------------
+
+                RefreshTasks();
+            }
+            catch (SqliteException ex)
+            {
+                MessageBox.Show($"Could not save changes: {ex.Message}");
+            }
         }
-
 
         private void btnManageSubjects_Click(object sender, EventArgs e)
         {
@@ -474,7 +593,7 @@ namespace StudentTaskManager.WinForms
             {
                 form.ShowDialog(this);
             }
-            // Run after the dialog closese so that the chnages appear in the main form
+            // Refresh subject controls after the dialog closes.
             LoadSidebarSubjects();
             LoadSubjectChoices();
             RefreshTasks();
@@ -482,14 +601,12 @@ namespace StudentTaskManager.WinForms
 
         private void lstSubjects_SelectedIndexChanged(object sender, EventArgs e)
         {
-               // Clearing or reloading the list also triggers this event.
-    // Ignore it when no item is selected.
-    if (lstSubjects.SelectedIndex < 0)
-        return;
+            // Clearing or reloading the list also raises this event.
+            if (lstSubjects.SelectedIndex < 0)
+                return;
 
-    // Show tasks belonging to the selected subject.
-    _currentView = enTaskView.Subject;
-    RefreshTasks();
+            _currentView = enTaskView.Subject;
+            RefreshTasks();
         }
 
         private void btnAddSubTaskRSB_Click(object sender, EventArgs e)
@@ -500,22 +617,31 @@ namespace StudentTaskManager.WinForms
                 return;
             }
 
-            // Show a small input dialog. Cancel returns an empty string.
             string name = Microsoft.VisualBasic.Interaction.InputBox(
                 "Enter a subtask name:",
                 "Add subtask",
-                ""
-            ).Trim();
+                "").Trim();
 
-            // Ignore cancelled, empty, or whitespace-only input.
+            // Cancel or empty input leaves everything unchanged.
             if (string.IsNullOrWhiteSpace(name))
                 return;
 
-            // The parent task owns and manages its subtasks.
-            task.AddSubTask(name);
+            try
+            {
+                // --------------------
+                // Save first, then attach the same object to its parent.
+                clsSubTask subTask = new clsSubTask(name);
+                long subTaskId = clsSubTaskData.Add(task.TaskId, subTask);
+                subTask.AssignSubTaskId(subTaskId);
+                task.AddSubTask(subTask);
+                // --------------------
 
-            // Refresh only this checklist, keeping the current task selected.
-            LoadSubTasks(task);
+                LoadSubTasks(task);
+            }
+            catch (SqliteException ex)
+            {
+                MessageBox.Show($"Could not add the subtask: {ex.Message}");
+            }
         }
 
         private void btnRenameRSB_Click_1(object sender, EventArgs e)
@@ -532,19 +658,43 @@ namespace StudentTaskManager.WinForms
                 return;
             }
 
-            // Pre-fill the dialog with the current name.
             string name = Microsoft.VisualBasic.Interaction.InputBox(
                 "Enter the new subtask name:",
                 "Rename subtask",
-                subTask.Name
-            ).Trim();
+                subTask.Name).Trim();
 
-            // Cancel or empty input leaves the subtask unchanged.
             if (string.IsNullOrWhiteSpace(name))
                 return;
 
-            subTask.Rename(name);
-            LoadSubTasks(task);
+            // --------------------
+            // Prepare the rename without changing the original object yet.
+            clsSubTask editedSubTask = new clsSubTask(name, subTask.SubTaskId);
+
+            // Renaming must preserve completion.
+            if (subTask.IsComplete)
+            {
+                editedSubTask.MarkComplete();
+            }
+            // --------------------
+
+            try
+            {
+                bool updated = clsSubTaskData.Update(editedSubTask);
+
+                if (!updated)
+                {
+                    MessageBox.Show("This subtask was not found in the database.");
+                    return;
+                }
+
+                // Apply the rename in memory only after saving succeeds.
+                subTask.Rename(name);
+                LoadSubTasks(task);
+            }
+            catch (SqliteException ex)
+            {
+                MessageBox.Show($"Could not rename the subtask: {ex.Message}");
+            }
         }
 
         private void btnDeleteRSB_Click(object sender, EventArgs e)
@@ -555,41 +705,101 @@ namespace StudentTaskManager.WinForms
                 return;
             }
 
-            int subtaskIndex = cblSubtasks.SelectedIndex;
-            if (subtaskIndex < 0)
+            if (cblSubtasks.SelectedItem is not clsSubTask subTask)
             {
                 MessageBox.Show("Select a subtask first.");
                 return;
             }
 
-            task.DeleteSubTask(subtaskIndex);
-            LoadSubTasks(task);
+            // Use the parent's list position, independent of checklist sorting.
+            List<clsSubTask> subTasks = task.GetSubTasks();
+            int subTaskIndex = subTasks.IndexOf(subTask);
+
+            if (subTaskIndex < 0)
+            {
+                MessageBox.Show("This subtask doesn't belong to the selected task.");
+                return;
+            }
+
+            try
+            {
+                bool deleted = clsSubTaskData.Delete(subTask.SubTaskId);
+
+                if (!deleted)
+                {
+                    MessageBox.Show("This subtask was not found in the database.");
+                    return;
+                }
+
+                // Remove from memory only after database deletion succeeds.
+                task.DeleteSubTask(subTaskIndex);
+                LoadSubTasks(task);
+            }
+            catch (SqliteException ex)
+            {
+                MessageBox.Show($"Could not delete the subtask: {ex.Message}");
+            }
         }
 
         private void cblSubtasks_ItemCheck(object sender, ItemCheckEventArgs e)
         {
-            // checks wehter it's triggered from a user check, or from updating or reloading the checklist
+            // Displaying saved checkmarks must not trigger database updates.
             if (_loadingSubTasks)
                 return;
 
             if (cblSubtasks.Items[e.Index] is not clsSubTask subTask)
                 return;
 
-            // if it wasn't completed -> mark it checked, if it's already completed -> reopen it . 
-            if (e.NewValue == CheckState.Checked)
-                subTask.MarkComplete();
+            // --------------------
+            // ItemCheck runs before the visible checkmark changes.
+            // Prepare the requested state without changing the original object.
+            clsSubTask editedSubTask = new clsSubTask(
+                subTask.Name,
+                subTask.SubTaskId);
 
-            else
-                subTask.Reopen(); 
+            bool isComplete = e.NewValue == CheckState.Checked;
+
+            if (isComplete)
+            {
+                editedSubTask.MarkComplete();
+            }
+            // --------------------
+
+            try
+            {
+                bool updated = clsSubTaskData.Update(editedSubTask);
+
+                if (!updated)
+                {
+                    // Cancel the checkbox change because nothing was saved.
+                    e.NewValue = e.CurrentValue;
+                    MessageBox.Show("This subtask was not found in the database.");
+                    return;
+                }
+
+                if (isComplete)
+                {
+                    subTask.MarkComplete();
+                }
+                else
+                {
+                    subTask.Reopen();
+                }
+
+                // Don't reload the checklist during its ItemCheck event.
+            }
+            catch (SqliteException ex)
+            {
+                // Preserve the original checkbox and object state on failure.
+                e.NewValue = e.CurrentValue;
+                MessageBox.Show(
+                    $"Could not save subtask completion: {ex.Message}");
+            }
         }
 
 
 
-
         // ---------------------------------------------
-
-
-
 
     }
 }

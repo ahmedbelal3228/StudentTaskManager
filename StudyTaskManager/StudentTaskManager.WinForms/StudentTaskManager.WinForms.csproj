@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\StudentTaskManager.Core\StudentTaskManager.Core.csproj" />
+    <ProjectReference Include="..\StudentTaskManager.Data\StudentTaskManager.Data.csproj" />
   </ItemGroup>
 
 </Project>

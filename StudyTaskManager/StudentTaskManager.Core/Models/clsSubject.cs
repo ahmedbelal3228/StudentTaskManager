@@ -2,32 +2,39 @@ namespace StudentTaskManager.Core.Models;
 
 public class clsSubject
 {
-    public string Name { get; private set;  }
+    // Zero means this object has no database ID yet.
+   public long SubjectId { get; }
 
+    public string Name { get; private set; }
 
-    public clsSubject(string name)
+    // ---------------------------------------------
+    public clsSubject(string name, long subjectId = 0)
     {
-        if (!string.IsNullOrWhiteSpace(name))
+        if (string.IsNullOrWhiteSpace(name))
         {
-            Name = name;
+            throw new ArgumentException(
+                "Subject name cannot be empty.", nameof(name));
         }
-        else
-            throw new ArgumentException("Subject name cannot be empty.", nameof(name)); 
+
+        if (subjectId < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(subjectId));
+        }
+
+        Name = name.Trim();
+        SubjectId = subjectId;
     }
 
-
-
+    // ---------------------------------------------
     public void Rename(string newName)
     {
-        if (!string.IsNullOrWhiteSpace(newName))
+        // Validate before changing the existing name.
+        if (string.IsNullOrWhiteSpace(newName))
         {
-            Name = newName; 
+            throw new ArgumentException(
+                "Subject name cannot be empty.", nameof(newName));
         }
-        else
-        {
-            throw new ArgumentException("new name cannot be empty.", nameof(newName));  
-        }
-        
+
+        Name = newName.Trim();
     }
-    
 }

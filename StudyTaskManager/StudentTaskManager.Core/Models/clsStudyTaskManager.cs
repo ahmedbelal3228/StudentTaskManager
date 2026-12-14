@@ -88,6 +88,32 @@ public class clsStudyTaskManager
     }
 
     // ---------------------------------------------
+    /// <summary>
+    /// Adds an existing task object to memory without inserting a database row.
+    /// </summary>
+    public clsStudyTask AddTask(clsStudyTask task)
+    {
+        ArgumentNullException.ThrowIfNull(task);
+        ValidateSubject(task.Subject);
+
+        // Prevent adding the same object or saved task twice.
+        foreach (clsStudyTask existingTask in _tasks)
+        {
+            if (existingTask == task ||
+                (task.TaskId > 0 && existingTask.TaskId == task.TaskId))
+            {
+                throw new ArgumentException(
+                    "This task is already in the manager.", nameof(task));
+            }
+        }
+
+        _tasks.Add(task);
+        return task;
+    }
+
+
+
+    // ---------------------------------------------
     public List<clsStudyTask> GetTasks()
     {
         // Copy the collection while retaining the same task references.
@@ -249,10 +275,10 @@ public class clsStudyTaskManager
     // =========================================================
 
     // ---------------------------------------------
-    public clsSubject AddSubject(string name)
+    public clsSubject AddSubject(string name , long subjectId = 0 )
     {
-        // The constructor validates the subject name.
-        clsSubject subject = new(name);
+        // The constructor validates the subject name and subjectId
+        clsSubject subject = new(name , subjectId);
 
         _subjects.Add(subject);
 
